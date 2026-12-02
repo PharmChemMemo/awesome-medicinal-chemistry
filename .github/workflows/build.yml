@@ -15,11 +15,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check for tracked dependencies or build output
+      - name: Check for tracked generated files
         run: |
-          tracked_files=$(git ls-files -- node_modules dist)
+          tracked_files=$(git ls-files -- \
+            ':(glob)**/node_modules/**' \
+            ':(glob)**/dist/**' \
+            ':(glob)**/__pycache__/**' \
+            ':(glob)**/*.py[co]' \
+            ':(glob)**/.DS_Store')
           if [ -n "$tracked_files" ]; then
-            echo 'Remove node_modules and dist from Git tracking before committing.'
+            echo 'Remove these generated files from Git tracking:'
+            printf '%s\n' "$tracked_files"
             exit 1
           fi
       - uses: actions/setup-node@v6
