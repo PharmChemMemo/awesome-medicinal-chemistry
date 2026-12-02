@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check for tracked dependencies or build output
+        run: |
+          tracked_files=$(git ls-files -- node_modules dist)
+          if [ -n "$tracked_files" ]; then
+            echo 'Remove node_modules and dist from Git tracking before committing.'
+            exit 1
+          fi
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
