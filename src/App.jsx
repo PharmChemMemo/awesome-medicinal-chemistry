@@ -415,13 +415,13 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
 
       <footer className="mt-16 mb-6 text-slate-400 text-sm">
         <a
-          href="https://github.com/PharmChemMemo/PharmChemMemo"
+          href="https://github.com/PharmChemMemo/awesome-medicinal-chemistry"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 hover:text-indigo-600 transition-colors"
         >
           <GithubLogo size={20} weight="fill" />
-          <span>PharmChemMemo / PharmChemMemo</span>
+          <span>PharmChemMemo / awesome-medicinal-chemistry</span>
         </a>
       </footer>
     </div >

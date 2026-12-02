@@ -3,6 +3,8 @@ node_modules/
 /dist/
 .env
 __pycache__/
+*.py[co]
+.DS_Store
 
 # Local build and diagnostic output
 /build_log*.txt
