@@ -5,7 +5,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-111827?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)](https://tailwindcss.com/)
 [![Python + RDKit](https://img.shields.io/badge/Python%20%2B%20RDKit-111827?style=for-the-badge&logo=python&logoColor=FBBF24)](https://www.rdkit.org/)
 
-这是一个面向药学专业学生的药物化学复习工具。它结合了最新的前端技术与专业的药化数据，提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
+这是一个面向药学专业学生的药物化学复习工具。它提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
 
 ## ✨ 核心功能
 
