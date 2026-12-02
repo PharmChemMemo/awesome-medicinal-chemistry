@@ -1,0 +1,48 @@
+import { readFileSync, statSync } from 'node:fs';
+
+const datasets = [
+  { file: 'data.json', directory: 'images' },
+  { file: '非药化专业.json', directory: 'images_non_med' },
+];
+const rotations = ['', '_r90', '_r180', '_r270'];
+const dist = new URL('../dist/', import.meta.url);
+const errors = [];
+let cardCount = 0;
+
+function checkAsset(path, source) {
+  const file = new URL(`.${path}`, dist);
+  if (!file.href.startsWith(dist.href) || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
+    errors.push(`Missing ${path} for ${source}`);
+  }
+}
+
+for (const { file, directory } of datasets) {
+  const cards = JSON.parse(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'));
+  const prefix = `/assets/${directory}/`;
+
+  for (const card of cards) {
+    const source = `card ${card.id} in ${file}`;
+    const image = typeof card.image === 'string' ? card.image.split(/[?#]/, 1)[0] : '';
+    cardCount++;
+
+    if (!image.startsWith(prefix) || !image.endsWith('.svg')) {
+      errors.push(`Expected an SVG under ${prefix} for ${source}`);
+      continue;
+    }
+
+    checkAsset(image, source);
+    const name = image.slice(prefix.length).replace(/\.svg$/, '');
+    for (const rotation of rotations) {
+      checkAsset(`/assets/${directory}_mono/${name}${rotation}.svg`, source);
+    }
+  }
+}
+
+checkAsset('/libs/jsme/jsme.nocache.js', 'the JSME editor');
+
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exitCode = 1;
+} else {
+  console.log(`Verified production assets for ${cardCount} cards and the JSME editor.`);
+}
