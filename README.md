@@ -1,5 +1,10 @@
 # Awesome Medicinal Chemistry
 
+[![Medicinal Chemistry](https://img.shields.io/badge/Medicinal%20Chemistry-0F766E?style=flat-square)](https://github.com/topics/medicinal-chemistry)
+[![Flashcards](https://img.shields.io/badge/Flashcards-4338CA?style=flat-square)](https://github.com/topics/flashcards)
+[![Spaced Repetition](https://img.shields.io/badge/Spaced%20Repetition-7C3AED?style=flat-square)](https://github.com/topics/spaced-repetition)
+[![GitHub Stars](https://img.shields.io/github/stars/PharmChemMemo/awesome-medicinal-chemistry?style=flat-square&logo=github&logoColor=white&label=Stars&color=334155)](https://github.com/PharmChemMemo/awesome-medicinal-chemistry/stargazers)
+
 这是一个面向药学专业学生的药物化学复习工具。它结合了最新的前端技术与专业的药化数据，提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
 
 ## ✨ 核心功能
