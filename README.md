@@ -51,7 +51,7 @@
 
 ## 🚀 快速开始
 
-如果你想在本地运行本项目：
+本地开发需要 Node.js 22。
 
 1.  **克隆仓库**
     ```bash
@@ -61,7 +61,7 @@
 
 2.  **安装依赖**
     ```bash
-    npm install
+    npm ci
     ```
 
 3.  **启动开发服务器**
@@ -99,7 +99,7 @@ PharmChemMemo/
 │       ├── images_non_med/       # 非药化专业彩色图
 │       └── images_non_med_mono/  # 非药化专业黑白图
 ├── scripts/               # Python 脚本（图片生成、数据验证等）
-└── dist/                  # 构建产物
+└── dist/                  # 运行 npm run build 后生成
 ```
 
 
