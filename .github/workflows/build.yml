@@ -34,3 +34,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Check built card images and editor
+        run: node scripts/check-card-assets.mjs
