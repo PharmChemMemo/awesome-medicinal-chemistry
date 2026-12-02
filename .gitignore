@@ -3,3 +3,19 @@ node_modules/
 /dist/
 .env
 __pycache__/
+
+# Local build and diagnostic output
+/build_log*.txt
+/debug_output.txt
+/verify_log.txt
+/acetate_report.txt
+/comparison_report.txt
+/structure_report.txt
+/corrected_smiles.json
+/diagnosis_output.txt
+/inchi_failed.json
+/smiles_verification_report.json
+/verification_report*.json
+/scripts/deep_check_result.json
+/scripts/missing_drugs_report.md
+/scripts/smiles_verification_report.txt
