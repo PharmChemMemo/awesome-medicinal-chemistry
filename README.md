@@ -50,8 +50,8 @@
 
 1.  **克隆仓库**
     ```bash
-    git clone https://github.com/PharmChemMemo/PharmChemMemo.git
-    cd PharmChemMemo
+    git clone https://github.com/PharmChemMemo/awesome-medicinal-chemistry.git
+    cd awesome-medicinal-chemistry
     ```
 
 2.  **安装依赖**
