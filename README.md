@@ -1,8 +1,6 @@
-# 不背药化 (NoMedChem) 💊
+# Awesome Medicinal Chemistry
 
-> 让药化不再难背——高效、可视化的药物化学智能辅助学习系统。
-
-**不背药化** 是一个现代化的药物化学复习工具，专为药学专业学生设计。它结合了最新的前端技术与专业的药化数据，提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
+这是一个面向药学专业学生的药物化学复习工具。它结合了最新的前端技术与专业的药化数据，提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
 
 ## ✨ 核心功能
 
@@ -52,8 +50,8 @@
 
 1.  **克隆仓库**
     ```bash
-    git clone https://github.com/Morphine-Hydrochloride/NoMedChem.git
-    cd local_project
+    git clone https://github.com/PharmChemMemo/PharmChemMemo.git
+    cd PharmChemMemo
     ```
 
 2.  **安装依赖**
@@ -82,7 +80,7 @@
 ## 📁 项目结构
 
 ```
-local_project/
+PharmChemMemo/
 ├── src/
 │   ├── App.jsx           # 主应用组件（包含所有UI组件）
 │   ├── data.json          # 药化专业药物数据
