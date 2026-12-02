@@ -314,7 +314,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
         <div className="w-20 h-20 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-4 shadow-xl rotate-3">
           <Flask size={48} weight="duotone" />
         </div>
-        <h1 className="text-4xl font-extrabold text-slate-800 mb-2 tracking-tight">药化智能卡片 <span className="text-indigo-600 text-lg px-2 py-1 bg-indigo-100 rounded-lg align-top ml-2">Pro</span></h1>
+        <h1 className="text-4xl font-extrabold text-slate-800 mb-2 tracking-tight">Awesome Medicinal Chemistry</h1>
         <p className="text-slate-500">智能间隔重复 · 深度记忆强化</p>
       </div>
 
@@ -415,13 +415,13 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
 
       <footer className="mt-16 mb-6 text-slate-400 text-sm">
         <a
-          href="https://github.com/Morphine-Hydrochloride/NoMedChem"
+          href="https://github.com/PharmChemMemo/PharmChemMemo"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 hover:text-indigo-600 transition-colors"
         >
           <GithubLogo size={20} weight="fill" />
-          <span>Morphine-Hydrochloride / NoMedChem</span>
+          <span>PharmChemMemo / PharmChemMemo</span>
         </a>
       </footer>
     </div >
@@ -2724,7 +2724,7 @@ function App() {
               <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
                 <Flask weight="bold" className="text-xl" />
               </div>
-              <h1 className="text-lg font-bold text-slate-800 tracking-tight">药化智能卡片 <span className="text-indigo-600 text-xs px-1.5 py-0.5 bg-indigo-100 rounded-full align-top ml-1">Pro Local</span></h1>
+              <h1 className="text-lg font-bold text-slate-800 tracking-tight">Awesome Medicinal Chemistry</h1>
             </div>
 
             <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
