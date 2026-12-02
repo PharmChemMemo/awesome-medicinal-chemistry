@@ -98,6 +98,8 @@ PharmChemMemo/
 │       ├── images_mono/   # 黑白分子结构图（含旋转版本）
 │       ├── images_non_med/       # 非药化专业彩色图
 │       └── images_non_med_mono/  # 非药化专业黑白图
+├── docs/reference/        # 教学日历文本
+├── ppt_content/           # 考点生成使用的课件文本
 ├── scripts/               # Python 脚本（图片生成、数据验证等）
 └── dist/                  # 运行 npm run build 后生成
 ```
