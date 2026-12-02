@@ -7,6 +7,12 @@
 
 这是一个面向药学专业学生的药物化学复习工具。它提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
 
+<p align="center">
+  <a href="docs/screenshots/home-zh.png">
+    <img src="docs/screenshots/home-zh.png" width="960" alt="学习主页，包含五种学习模式和专业切换">
+  </a>
+</p>
+
 ## ✨ 核心功能
 
 ### 五大学习模式
@@ -16,6 +22,17 @@
 - **药物目录**：按章节浏览全部药物，支持搜索功能和快速查看详情，可开关特定药物是否纳入学习。
 - **经典模式**：传统的卡片翻转模式，支持按章节筛选和特定类型筛选。
 - **模拟考试**：选择章节进行模拟测试，包含"写药名"和"写结构"两种题型。
+
+<table>
+  <tr>
+    <th align="center">药物目录</th>
+    <th align="center">经典卡片与考点</th>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/catalog-zh.png"><img src="docs/screenshots/catalog-zh.png" width="460" alt="按章节浏览药物及其分子结构图"></a></td>
+    <td><a href="docs/screenshots/flashcard-zh.png"><img src="docs/screenshots/flashcard-zh.png" width="460" alt="经典卡片的答案页及考点要求"></a></td>
+  </tr>
+</table>
 
 ### 专业切换
 
@@ -98,7 +115,9 @@ PharmChemMemo/
 │       ├── images_mono/   # 黑白分子结构图（含旋转版本）
 │       ├── images_non_med/       # 非药化专业彩色图
 │       └── images_non_med_mono/  # 非药化专业黑白图
-├── docs/reference/        # 教学日历文本
+├── docs/
+│   ├── reference/         # 教学日历文本
+│   └── screenshots/       # README 界面截图
 ├── ppt_content/           # 考点生成使用的课件文本
 ├── scripts/               # Python 脚本（图片生成、数据验证等）
 └── dist/                  # 运行 npm run build 后生成
