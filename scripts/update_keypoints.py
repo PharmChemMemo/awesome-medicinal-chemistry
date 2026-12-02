@@ -1,3 +1,5 @@
+"""Generate a preview in src/keyPointsData_generated.js for review against src/keyPointsData.js."""
+
 import os
 import re
 import json
