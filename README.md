@@ -7,6 +7,25 @@
 
 这是一个面向药学专业学生的药物化学复习工具。它提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
 
+## 项目维护者
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/Morphine-Hydrochloride">
+        <img src="https://avatars.githubusercontent.com/u/248192531?s=144" width="72" height="72" alt="Morphine-Hydrochloride 的 GitHub 头像"><br>
+        <strong>@Morphine-Hydrochloride</strong>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Irzos">
+        <img src="https://avatars.githubusercontent.com/u/170930864?s=144" width="72" height="72" alt="Irzos 的 GitHub 头像"><br>
+        <strong>@Irzos</strong>
+      </a>
+    </td>
+  </tr>
+</table>
+
 ## ✨ 核心功能
 
 ### 五大学习模式
