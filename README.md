@@ -106,5 +106,19 @@ PharmChemMemo/
 
 ## 项目维护者
 
-<a href="https://github.com/Morphine-Hydrochloride" title="@Morphine-Hydrochloride"><img src="https://avatars.githubusercontent.com/u/248192531?s=80" width="40" height="40" alt="@Morphine-Hydrochloride"></a>&nbsp;
-<a href="https://github.com/Irzos" title="@Irzos"><img src="https://avatars.githubusercontent.com/u/170930864?s=80" width="40" height="40" alt="@Irzos"></a>
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/Morphine-Hydrochloride">
+        <img src="https://avatars.githubusercontent.com/u/248192531?s=144" width="72" height="72" alt="Morphine-Hydrochloride 的 GitHub 头像"><br>
+        <strong>@Morphine-Hydrochloride</strong>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Irzos">
+        <img src="https://avatars.githubusercontent.com/u/170930864?s=144" width="72" height="72" alt="Irzos 的 GitHub 头像"><br>
+        <strong>@Irzos</strong>
+      </a>
+    </td>
+  </tr>
+</table>
