@@ -2,7 +2,7 @@ name: MyGo packages
 on:
   workflow_dispatch:
   push:
-    branches: [build/mygo-release]
+    branches: [build/mygo-release, perf/mygo-lightweight]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows/amd64, android]
+        include:
+          - platform: windows/amd64
+            artifact: windows-x64
+          - platform: android
+            artifact: android-universal-for-signing
+          - platform: android/arm64
+            artifact: android-arm64-for-signing
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -20,7 +26,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: Irzos/mygo
-          ref: f1d3375ebe5375b74d823ae2f3bed95fc648ec77
+          ref: ec6d5a5d95016bdeb22db1f02e82f27650f0daca
           path: mygo-src
           persist-credentials: false
       - uses: actions/setup-go@v6
@@ -32,18 +38,30 @@ jobs:
           node-version: 22
           cache: npm
       - uses: actions/setup-java@v5
-        if: matrix.platform == 'android'
+        if: startsWith(matrix.platform, 'android')
         with:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - run: node --test tests/*.test.js
       - run: go mod tidy
+      - name: Test update selection, download integrity and rollback
+        if: matrix.platform == 'windows/amd64'
+        run: go test -race .
       - run: go build -o "$RUNNER_TEMP/mygo" ./cmd/mygo
         working-directory: mygo-src
       - run: '"$RUNNER_TEMP/mygo" build -platform ${{ matrix.platform }}'
+      - name: Check package size and Android architectures
+        run: python3 scripts/check-package.py "${{ matrix.platform }}"
+      - name: Test compressed file serving and concurrent reads
+        if: matrix.platform == 'windows/amd64'
+        working-directory: mygo-src
+        run: |
+          gofmt -d frontendpack/fs.go cmd/mygo/pack_frontend*.go
+          go test -race -run '^TestPackedFrontend$' ./cmd/mygo
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.platform == 'android' && 'android-for-signing' || 'windows-x64' }}
+          name: ${{ matrix.artifact }}
           if-no-files-found: error
           path: |
             build/**/*.apk

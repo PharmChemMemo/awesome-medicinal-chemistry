@@ -1,0 +1,10 @@
+{
+  "mobile": {
+    "id": "studyInstaller",
+    "android": {
+      "sources": ["android/StudyInstaller.kt"],
+      "class": "StudyInstaller",
+      "permissions": ["REQUEST_INSTALL_PACKAGES"]
+    }
+  }
+}

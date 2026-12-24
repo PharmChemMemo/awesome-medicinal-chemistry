@@ -7,6 +7,7 @@ import (
 )
 
 func main() {
+	mygo.Bind(&Updates{})
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:    "Awesome Medicinal Chemistry",

@@ -16,6 +16,8 @@ Awesome Medicinal Chemistry 是一款面向药学专业学生的药物化学复�
 
 项目使用 [MyGo](https://github.com/egoist/mygo) 构建跨平台桌面应用，桌面版与网页版共用 React 界面。当前的[打包工作流](.github/workflows/apps.yml) 支持构建 Windows x64 桌面版和 Android 移动版。
 
+在主页的「设置」中可以开启或关闭自动检查更新、手动检查版本和导出完整备份。详见[更新与学习记录](docs/updates.md)。
+
 ## 应用截图
 
 ![药物目录，按章节浏览药物的分子结构、中英文名称和学习状态](docs/screenshots/drug-catalog.webp)
