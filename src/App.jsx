@@ -312,8 +312,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
 
       <div className="text-center mb-10">
         <img src="/amc-butterfly.webp" alt="" width="88" height="88" className="mx-auto mb-4 drop-shadow-md" />
-        <h1 className="text-4xl font-extrabold text-slate-800 mb-2 tracking-tight">Awesome Medicinal Chemistry</h1>
-        <p className="text-slate-500">智能间隔重复 · 深度记忆强化</p>
+        <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight">Awesome Medicinal Chemistry</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl w-full">
