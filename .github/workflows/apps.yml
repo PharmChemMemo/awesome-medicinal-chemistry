@@ -1,5 +1,7 @@
 name: MyGo packages
 on:
+  release:
+    types: [published]
   workflow_dispatch:
   push:
     branches: [build/mygo-release, perf/mygo-lightweight]
@@ -7,6 +9,7 @@ permissions:
   contents: read
 jobs:
   package:
+    if: github.event_name != 'release' || startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +53,15 @@ jobs:
         run: go test -race .
       - run: go build -o "$RUNNER_TEMP/mygo" ./cmd/mygo
         working-directory: mygo-src
-      - run: '"$RUNNER_TEMP/mygo" build -platform ${{ matrix.platform }}'
+      - name: Build with the release version
+        shell: bash
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || exit 1
+            args=(-version "${GITHUB_REF_NAME#v}")
+          fi
+          "$RUNNER_TEMP/mygo" build -platform "${{ matrix.platform }}" "${args[@]}"
       - name: Check package size and Android architectures
         run: python3 scripts/check-package.py "${{ matrix.platform }}"
       - name: Test compressed file serving and concurrent reads
@@ -66,3 +77,84 @@ jobs:
           path: |
             build/**/*.apk
             build/**/*.exe
+
+  android-release:
+    needs: package
+    if: >-
+      github.repository == 'PharmChemMemo/awesome-medicinal-chemistry' &&
+      (github.event_name == 'release' ||
+       (github.event_name == 'workflow_dispatch' &&
+        (github.ref == 'refs/heads/main' || github.ref_type == 'tag')))
+    environment: android-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: android-release-${{ github.ref }}
+    steps:
+      # No checkout or project build scripts on the signing runner.
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: android-*-for-signing
+          path: unsigned
+      - name: Sign both APKs and check the upgrade identity
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/amc.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
+          unset KEYSTORE_BASE64
+          tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
+          cert=6da864439a89d7eeb317b8c41e4ec043235c30b8deedd9d9c1e8cb27a8f331bf
+          mkdir signed
+          shopt -s globstar nullglob
+          for arch in arm64 universal; do
+            files=(unsigned/android-"$arch"-for-signing/**/*.apk)
+            [[ ${#files[@]} == 1 ]]
+            apk=${files[0]}
+            manifest=$("$tools/aapt" dump badging "$apk")
+            [[ "$manifest" == "package: name='io.github.pharmchemmemo.amc' "* ]]
+            version=$(sed -n "1s/.*versionName='\([^']*\)'.*/\1/p" <<< "$manifest")
+            [[ "$version" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]]
+            [[ "$GITHUB_REF_TYPE" != tag || "v$version" == "$GITHUB_REF_NAME" ]]
+            suffix=
+            if [[ "$arch" == arm64 ]]; then suffix=-arm64; fi
+            out="signed/PharmChemMemo-$version-Android$suffix.apk"
+            "$tools/apksigner" sign --ks "$key" --ks-key-alias amc --ks-pass env:STORE_PASSWORD \
+              --v4-signing-enabled false --out "$out" "$apk"
+            "$tools/apksigner" verify --print-certs "$out" > "$RUNNER_TEMP/cert.txt"
+            grep -Fx "Signer #1 certificate SHA-256 digest: $cert" "$RUNNER_TEMP/cert.txt"
+            sha256sum "$out"
+          done
+      - name: Attach APKs and refresh checksums on the published release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd signed
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" --json isDraft,assets > release.json
+          jq -e '.isDraft == false' release.json
+          missing=()
+          for file in *.apk; do
+            existing=$(jq -r --arg f "$file" '.assets[] | select(.name == $f) | .digest' release.json)
+            if [[ -z "$existing" ]]; then
+              missing+=("$file")
+            elif [[ "$existing" != "sha256:$(sha256sum "$file" | cut -d' ' -f1)" ]]; then
+              echo "::error::Refusing to overwrite a different $file"
+              exit 1
+            fi
+          done
+          if (( ${#missing[@]} )); then gh release upload "$tag" "${missing[@]}"; fi
+          gh release view "$tag" --json assets --jq '.assets[] | select(.name | test("\\.(exe|apk)$")) | [.digest, .name] | @tsv' \
+            | sort | sed 's/^sha256://;s/\t/  /' > SHA256SUMS.txt
+          for file in *.apk; do grep -Fx "$(sha256sum "$file")" SHA256SUMS.txt; done
+          gh release upload "$tag" SHA256SUMS.txt --clobber
