@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 target = sys.argv[1]
-limits = {"android": 31, "android/arm64": 13, "windows/amd64": 42}
+limits = {"android": 31, "android/arm64": 13, "windows/amd64": 16}
 android = target.startswith("android")
 package, = Path("build").rglob("*.apk" if android else "*.exe")
 size = package.stat().st_size

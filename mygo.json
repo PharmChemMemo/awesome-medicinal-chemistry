@@ -7,6 +7,7 @@
   "icon": "public/apple-touch-icon.png",
   "buildCommand": "npm run build && node scripts/check-card-assets.mjs",
   "frontendDist": "dist",
+  "frontendCompression": true,
   "android": {
     "extractNativeLibs": true
   },
