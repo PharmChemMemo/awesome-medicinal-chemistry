@@ -2,7 +2,7 @@ name: MyGo packages
 on:
   workflow_dispatch:
   push:
-    branches: [build/mygo-release]
+    branches: [build/mygo-release, perf/mygo-lightweight]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows/amd64, android]
+        include:
+          - platform: windows/amd64
+            artifact: windows-x64
+          - platform: android
+            artifact: android-universal-for-signing
+          - platform: android/arm64
+            artifact: android-arm64-for-signing
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -32,7 +38,7 @@ jobs:
           node-version: 22
           cache: npm
       - uses: actions/setup-java@v5
-        if: matrix.platform == 'android'
+        if: startsWith(matrix.platform, 'android')
         with:
           distribution: temurin
           java-version: 17
@@ -41,9 +47,11 @@ jobs:
       - run: go build -o "$RUNNER_TEMP/mygo" ./cmd/mygo
         working-directory: mygo-src
       - run: '"$RUNNER_TEMP/mygo" build -platform ${{ matrix.platform }}'
+      - name: Check package size and Android architectures
+        run: python3 scripts/check-package.py "${{ matrix.platform }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.platform == 'android' && 'android-for-signing' || 'windows-x64' }}
+          name: ${{ matrix.artifact }}
           if-no-files-found: error
           path: |
             build/**/*.apk
