@@ -311,9 +311,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
       </div>
 
       <div className="text-center mb-10">
-        <div className="w-20 h-20 bg-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-4 shadow-xl rotate-3">
-          <Flask size={48} weight="duotone" />
-        </div>
+        <img src="/amc-butterfly.webp" alt="" width="88" height="88" className="mx-auto mb-4 drop-shadow-md" />
         <h1 className="text-4xl font-extrabold text-slate-800 mb-2 tracking-tight">Awesome Medicinal Chemistry</h1>
         <p className="text-slate-500">智能间隔重复 · 深度记忆强化</p>
       </div>
@@ -2721,9 +2719,7 @@ function App() {
               >
                 <CaretLeft weight="bold" />
               </button>
-              <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
-                <Flask weight="bold" className="text-xl" />
-              </div>
+              <img src="/amc-butterfly.webp" alt="" width="34" height="34" className="shrink-0" />
               <h1 className="text-lg font-bold text-slate-800 tracking-tight">Awesome Medicinal Chemistry</h1>
             </div>
 

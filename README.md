@@ -76,11 +76,9 @@
 
 ## 部署
 
-本项目支持通过 **Cloudflare Pages** 进行自动化部署：
-1.  Fork 本仓库。
-2.  在 Cloudflare Pages 中连接你的 GitHub 账号。
-3.  选择本项目，构建命令设置为 `npm run build`，输出目录设置为 `dist`。
-4.  点击部署即可。
+[Build 工作流](.github/workflows/build.yml) 在拉取请求中只构建和检查资源。推送到 `main` 后，检查通过才会通过 Wrangler 把 `dist` 发布到 [nomedchem](https://nomedchem.kimdungd74.workers.dev/)。需要重新发布时，在 Actions → Build → Run workflow 中选择 `main`。
+
+部署使用仓库的 Actions Secrets `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。令牌需要目标账户的 Workers Scripts 编辑权限。请勿将令牌写入仓库。Fork 的仓库默认不发布。
 
 ## 项目结构
 
