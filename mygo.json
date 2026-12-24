@@ -1,0 +1,11 @@
+{
+  "name": "PharmChemMemo",
+  "displayName": "药物化学",
+  "identifier": "io.github.pharmchemmemo.amc",
+  "version": "1.0.0",
+  "publisher": "PharmChemMemo",
+  "icon": "public/apple-touch-icon.png",
+  "buildCommand": "npm run build && node scripts/check-card-assets.mjs",
+  "frontendDist": "dist",
+  "out": "build"
+}

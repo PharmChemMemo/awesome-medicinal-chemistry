@@ -21,3 +21,10 @@ __pycache__/
 /scripts/deep_check_result.json
 /scripts/missing_drugs_report.md
 /scripts/smiles_verification_report.txt
+
+/build/
+/.mygo/
+/mygo-src/
+/mygo.ts
+*.jks
+*.p12
