@@ -1,6 +1,12 @@
-# <img src="public/apple-touch-icon.png" alt="药物化学应用图标" width="56" height="56" align="center"> Awesome Medicinal Chemistry
+<p align="center">
+  <img src="public/apple-touch-icon.png" alt="药物化学应用图标" width="92" height="92">
+</p>
 
-<p>
+<h1 align="center">Awesome Medicinal Chemistry</h1>
+
+<p align="center">面向药学专业学生的药物化学复习工具</p>
+
+<p align="center">
   <a href="https://github.com/egoist/mygo"><img src="docs/badges/mygo.svg?v=2" width="128" height="22" alt="MyGo · Desktop"></a>
   <a href="https://react.dev/"><img src="docs/badges/react.svg?v=2" width="90" height="22" alt="React · UI"></a>
   <a href="https://vite.dev/"><img src="docs/badges/vite.svg?v=2" width="91" height="22" alt="Vite · Build"></a>
@@ -8,7 +14,7 @@
   <a href="https://www.rdkit.org/"><img src="docs/badges/python-rdkit.svg?v=2" width="118" height="22" alt="Python · RDKit"></a>
 </p>
 
-Awesome Medicinal Chemistry 是一款面向药学专业学生的药物化学复习工具。你可以按章节浏览药物，练习看结构认药名、看药名画结构，并根据学习进度安排复习。
+你可以按章节浏览药物，练习看结构认药名、看药名画结构，并根据学习进度安排复习。
 
 项目使用 [MyGo](https://github.com/egoist/mygo) 构建跨平台桌面应用，桌面版与网页版共用 React 界面。当前的[打包工作流](.github/workflows/apps.yml) 支持构建 Windows x64 桌面版和 Android 移动版。
 
