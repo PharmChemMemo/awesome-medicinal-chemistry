@@ -1,11 +1,22 @@
-# Awesome Medicinal Chemistry
+# <img src="public/apple-touch-icon.png" alt="药物化学应用图标" width="56" height="56" align="center"> Awesome Medicinal Chemistry
 
+[![MyGo](https://img.shields.io/badge/MyGo-111827?style=for-the-badge&logo=go&logoColor=00ADD8)](https://github.com/egoist/mygo)
 [![React](https://img.shields.io/badge/React-111827?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-111827?style=for-the-badge&logo=vite&logoColor=A78BFA)](https://vite.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-111827?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)](https://tailwindcss.com/)
 [![Python + RDKit](https://img.shields.io/badge/Python%20%2B%20RDKit-111827?style=for-the-badge&logo=python&logoColor=FBBF24)](https://www.rdkit.org/)
 
-这是一个面向药学专业学生的药物化学复习工具。它提供分子结构可视化、智能记忆曲线和多种学习模式，帮助你更高效地掌握复杂的药物化学知识。
+Awesome Medicinal Chemistry 是一款面向药学专业学生的药物化学复习工具。你可以按章节浏览药物，练习看结构认药名、看药名画结构，并根据学习进度安排复习。
+
+项目使用 [MyGo](https://github.com/egoist/mygo) 构建跨平台桌面应用，桌面版与网页版共用 React 界面。当前的[打包工作流](.github/workflows/apps.yml) 支持构建 Windows x64 桌面版和 Android 移动版。
+
+## 应用截图
+
+![药物目录，按章节浏览药物的分子结构、中英文名称和学习状态](docs/screenshots/drug-catalog.webp)
+
+| 顺序学习 · 看结构选药名 | 模拟考试 · 看药名画结构 |
+| :---: | :---: |
+| ![根据分子结构从四个药名中选择答案](docs/screenshots/sequential-study.webp) | ![在 JSME 编辑器中练习绘制头孢曲松的分子结构](docs/screenshots/structure-drawing.webp) |
 
 ## ✨ 核心功能
 
@@ -43,7 +54,8 @@
 
 ## 技术栈
 
-- **核心框架**: [React](https://react.dev/)
+- **桌面框架**: [MyGo](https://github.com/egoist/mygo)（Go + WebView）
+- **前端框架**: [React](https://react.dev/)
 - **构建工具**: [Vite](https://vitejs.dev/)
 - **样式方案**: [TailwindCSS](https://tailwindcss.com/)
 - **图标库**: [Phosphor Icons](https://phosphoricons.com/)
@@ -78,6 +90,9 @@
 
 ```
 PharmChemMemo/
+├── main.go                # MyGo 桌面应用入口
+├── mygo.json              # 应用信息与打包配置
+├── docs/screenshots/      # README 应用截图
 ├── src/
 │   ├── App.jsx           # 主应用组件（包含所有UI组件）
 │   ├── data.json          # 药化专业药物数据
