@@ -1,10 +1,12 @@
 # <img src="public/apple-touch-icon.png" alt="药物化学应用图标" width="56" height="56" align="center"> Awesome Medicinal Chemistry
 
-[![MyGo](docs/badges/mygo.svg)](https://github.com/egoist/mygo)
-[![React](docs/badges/react.svg)](https://react.dev/)
-[![Vite](docs/badges/vite.svg)](https://vite.dev/)
-[![Tailwind CSS](docs/badges/tailwindcss.svg)](https://tailwindcss.com/)
-[![Python + RDKit](docs/badges/python-rdkit.svg)](https://www.rdkit.org/)
+<p>
+  <a href="https://github.com/egoist/mygo"><img src="docs/badges/mygo.svg" width="24" height="24" align="middle" alt="">&nbsp;MyGo</a>&emsp;
+  <a href="https://react.dev/"><img src="docs/badges/react.svg" width="16" height="16" align="middle" alt="">&nbsp;React</a>&emsp;
+  <a href="https://vite.dev/"><img src="docs/badges/vite.svg" width="16" height="16" align="middle" alt="">&nbsp;Vite</a>&emsp;
+  <a href="https://tailwindcss.com/"><img src="docs/badges/tailwindcss.svg" width="18" height="18" align="middle" alt="">&nbsp;Tailwind CSS</a>&emsp;
+  <a href="https://www.rdkit.org/"><img src="docs/badges/python-rdkit.svg" width="16" height="16" align="middle" alt="">&nbsp;Python + RDKit</a>
+</p>
 
 Awesome Medicinal Chemistry 是一款面向药学专业学生的药物化学复习工具。你可以按章节浏览药物，练习看结构认药名、看药名画结构，并根据学习进度安排复习。
 
