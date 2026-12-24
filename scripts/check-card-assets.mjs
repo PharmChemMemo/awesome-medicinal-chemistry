@@ -40,6 +40,10 @@ for (const { file, directory } of datasets) {
 
 checkAsset('/libs/jsme/jsme.nocache.js', 'the JSME editor');
 
+for (const icon of ['amc-butterfly.webp', 'favicon.ico', 'apple-touch-icon.png']) {
+  checkAsset(`/${icon}`, 'site branding');
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;
