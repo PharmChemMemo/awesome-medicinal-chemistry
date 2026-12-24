@@ -54,14 +54,7 @@ jobs:
         working-directory: mygo-src
         run: |
           gofmt -d frontendpack/fs.go cmd/mygo/pack_frontend*.go
-          go test -race -run '^TestPackedFrontend
-        with:
-          name: ${{ matrix.artifact }}
-          if-no-files-found: error
-          path: |
-            build/**/*.apk
-            build/**/*.exe
- ./cmd/mygo
+          go test -race -run '^TestPackedFrontend$' ./cmd/mygo
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
