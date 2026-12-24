@@ -319,23 +319,17 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
         {/* 顺序学习 - 带章节选择 */}
         <button
           onClick={() => onSelectMode('learning-setup')}
-          className="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left relative overflow-hidden"
+          className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-10 -mt-10 group-hover:scale-150 transition-transform duration-500"></div>
-          <div className="relative z-10 w-full">
-            <div className="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-6 text-2xl group-hover:rotate-12 transition-transform">
-              <PlayCircle weight="fill" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">顺序学习</h3>
-            <p className="text-slate-500 text-sm mb-4">循序渐进的记忆流程：<br />辨识 → 熟悉 → 疗效 → 掌握</p>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">顺序学习</h3>
+          <p className="text-slate-500 text-sm mb-4">循序渐进的记忆流程：<br />辨识 → 熟悉 → 疗效 → 掌握</p>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full w-fit">
-                待学: {stats.learningCount}
-              </div>
-              <div className="flex items-center gap-1 px-3 py-1 bg-slate-50 text-slate-400 rounded-full text-xs">
-                <CaretRight size={14} weight="bold" />
-              </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full w-fit">
+              待学: {stats.learningCount}
+            </div>
+            <div className="flex items-center gap-1 px-3 py-1 bg-slate-50 text-slate-400 rounded-full text-xs">
+              <CaretRight size={14} weight="bold" />
             </div>
           </div>
         </button>
@@ -343,69 +337,45 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
         {/* 深度复习 */}
         <button
           onClick={() => onSelectMode('review-setup')}
-          className="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left relative overflow-hidden"
+          className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-50 rounded-full -mr-10 -mt-10 group-hover:scale-150 transition-transform duration-500"></div>
-          <div className="relative z-10">
-            <div className="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-6 text-2xl group-hover:rotate-12 transition-transform">
-              <Brain weight="fill" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">深度复习</h3>
-            <p className="text-slate-500 text-sm mb-4">针对已掌握药物的强化复习<br />包含内部重学循环</p>
-            <div className="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full w-fit">
-              待复习: {stats.reviewCount}
-            </div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">深度复习</h3>
+          <p className="text-slate-500 text-sm mb-4">针对已掌握药物的强化复习<br />包含内部重学循环</p>
+          <div className="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full w-fit">
+            待复习: {stats.reviewCount}
           </div>
         </button>
 
         {/* 药物目录 - 新增 */}
         <button
           onClick={() => onSelectMode('catalog')}
-          className="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left relative overflow-hidden"
+          className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 rounded-full -mr-10 -mt-10 group-hover:scale-150 transition-transform duration-500"></div>
-          <div className="relative z-10">
-            <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mb-6 text-2xl group-hover:rotate-12 transition-transform">
-              <Books weight="fill" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">药物目录</h3>
-            <p className="text-slate-500 text-sm mb-4">按章节浏览全部药物<br />支持搜索和快速查看详情</p>
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full w-fit">
-              <MagnifyingGlass size={14} /> 搜索浏览
-            </div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">药物目录</h3>
+          <p className="text-slate-500 text-sm mb-4">按章节浏览全部药物<br />支持搜索和快速查看详情</p>
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full w-fit">
+            <MagnifyingGlass size={14} /> 搜索浏览
           </div>
         </button>
 
         {/* 经典模式 */}
         <button
           onClick={() => onSelectMode('card')}
-          className="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left relative overflow-hidden"
+          className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-full -mr-10 -mt-10 group-hover:scale-150 transition-transform duration-500"></div>
-          <div className="relative z-10">
-            <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 text-2xl group-hover:rotate-12 transition-transform">
-              <ListChecks weight="fill" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">经典模式</h3>
-            <p className="text-slate-500 text-sm mb-4">传统的卡片浏览模式<br />支持特定章节和筛选</p>
-          </div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">经典模式</h3>
+          <p className="text-slate-500 text-sm mb-4">传统的卡片浏览模式<br />支持特定章节和筛选</p>
         </button>
 
         {/* 模拟考试 */}
         <button
           onClick={() => onSelectMode('exam')}
-          className="group bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left relative overflow-hidden"
+          className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-rose-50 rounded-full -mr-10 -mt-10 group-hover:scale-150 transition-transform duration-500"></div>
-          <div className="relative z-10">
-            <div className="w-14 h-14 bg-gradient-to-br from-rose-100 to-purple-100 text-rose-600 rounded-2xl flex items-center justify-center mb-6 text-2xl group-hover:rotate-12 transition-transform">
-              <Exam weight="fill" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">模拟考试</h3>
-            <p className="text-slate-500 text-sm mb-4">选择章节进行模拟测试<br />写药名 + 写结构</p>
-            <div className="flex items-center gap-2 text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-full w-fit">
-              📝 考试模式
-            </div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">模拟考试</h3>
+          <p className="text-slate-500 text-sm mb-4">选择章节进行模拟测试<br />写药名 + 写结构</p>
+          <div className="flex items-center gap-2 text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-full w-fit">
+            📝 考试模式
           </div>
         </button>
       </div>
