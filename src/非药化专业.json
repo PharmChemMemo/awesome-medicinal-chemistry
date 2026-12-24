@@ -1,5 +1,32 @@
 [
   {
+    "cn": "阿米替林",
+    "en": "Amitriptyline",
+    "chapter": "第四章 抗抑郁药",
+    "type": "master",
+    "id": "mas-Ch4-Amitriptyline",
+    "image": "/assets/images_non_med/mas-Ch4-Amitriptyline.svg",
+    "smiles": "CN(C)CCC=C1c2ccccc2CCc2ccccc21"
+  },
+  {
+    "cn": "维拉佐酮",
+    "en": "Vilazodone",
+    "chapter": "第四章 抗抑郁药",
+    "type": "familiarize",
+    "id": "fam-Ch4-Vilazodone",
+    "image": "/assets/images_non_med/fam-Ch4-Vilazodone.svg",
+    "smiles": "N#Cc1ccc2[nH]cc(CCCCN3CCN(c4ccc5oc(C(N)=O)cc5c4)CC3)c2c1"
+  },
+  {
+    "cn": "氯贝胆碱",
+    "en": "Bethanechol chloride",
+    "chapter": "第五章 拟胆碱药",
+    "type": "familiarize",
+    "id": "fam-Ch5-Bethanechol-chloride",
+    "image": "/assets/images_non_med/fam-Ch5-Bethanechol-chloride.svg",
+    "smiles": "CC(C[N+](C)(C)C)OC(=O)N.[Cl-]"
+  },
+  {
     "cn": "法莫替丁",
     "en": "Famotidine",
     "chapter": "第七章 抗溃疡药、镇吐药和胃肠促动药",
