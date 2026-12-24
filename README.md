@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/butterfly.webp" alt="彩蝶飞落在药物化学应用图标上" width="300" height="100">
+  <img src="docs/butterfly.svg" alt="彩蝶飞落在药物化学应用图标上" width="360" height="122">
 </p>
 
 <h1 align="center">Awesome Medicinal Chemistry</h1>
