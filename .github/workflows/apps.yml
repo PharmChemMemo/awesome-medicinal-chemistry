@@ -43,6 +43,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - run: node --test tests/*.test.js
       - run: go mod tidy
       - name: Test update selection, download integrity and rollback
         if: matrix.platform == 'windows/amd64'

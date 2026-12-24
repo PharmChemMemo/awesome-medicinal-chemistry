@@ -4,6 +4,8 @@ import { KEY_POINTS_DB } from './keyPointsData';
 import cardData from './data.json';
 import nonMedData from './非药化专业.json';
 import './index.css';
+import butterfly from '../docs/butterfly.svg';
+import { UpdatePanel, useUpdates } from './Updates';
 
 // --- JSME Loader (CDN Only for Reliability) ---
 // Note: Offline GWT files are complex to scrape. We default to online CDN.
@@ -168,26 +170,29 @@ const generateEfficacyOptions = (correctCard, allCards, count = 4) => {
 
 
 // --- Component: Data Management Modal ---
-function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks, onToggleBreak }) {
+function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks, onToggleBreak, updates }) {
   if (!isOpen) return null;
+  const installing = updates.phase === 'installing';
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={installing ? undefined : onClose}>
+      <div role="dialog" aria-modal="true" aria-label="设置" className="bg-white rounded-3xl shadow-2xl max-w-md w-full max-h-[92dvh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="px-5 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
           <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Gear weight="fill" className="text-slate-500" /> 数据管理
+            <Gear weight="fill" className="text-slate-500" /> 设置
           </h2>
-          <button onClick={onClose} className="p-2 hover:bg-slate-200 rounded-full transition text-slate-500">
+          <button disabled={installing} aria-label="关闭设置" onClick={onClose} className="p-2 hover:bg-slate-200 rounded-full transition text-slate-500">
             <X size={20} />
           </button>
         </div>
 
-        <div className="p-8 space-y-6">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
+          <UpdatePanel updates={updates} />
+          <fieldset disabled={installing} className="min-w-0 space-y-4 disabled:opacity-60">
           {/* Break Toggle */}
-          <div className="bg-sky-50 rounded-2xl p-6 border border-sky-100 hover:shadow-md transition flex items-center justify-between">
+          <div className="bg-sky-50 rounded-2xl p-4 sm:p-5 border border-sky-100 hover:shadow-md transition flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-sky-100 text-sky-600 rounded-xl">
+              <div className="hidden sm:block p-3 bg-sky-100 text-sky-600 rounded-xl">
                 <Brain size={24} weight="bold" />
               </div>
               <div>
@@ -196,30 +201,31 @@ function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" checked={enableBreaks} onChange={onToggleBreak} className="sr-only peer" />
+              <input type="checkbox" aria-label="学习间歇" checked={enableBreaks} onChange={onToggleBreak} className="sr-only peer" />
               <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-sky-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
             </label>
           </div>
 
           {/* Export */}
-          <div className="bg-indigo-50 rounded-2xl p-6 border border-indigo-100 hover:shadow-md transition">
+          <div className="bg-indigo-50 rounded-2xl p-4 sm:p-5 border border-indigo-100 hover:shadow-md transition">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-indigo-100 text-indigo-600 rounded-xl">
+              <div className="hidden sm:block p-3 bg-indigo-100 text-indigo-600 rounded-xl">
                 <Download size={24} weight="bold" />
               </div>
               <div className="flex-1">
                 <h3 className="font-bold text-slate-800 mb-1">导出备份</h3>
                 <p className="text-sm text-slate-500 mb-4">选择导出内容，以便备份或迁移。</p>
-                <div className="flex gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button onClick={() => onExport('all')} className="sm:col-span-2 px-2 py-2 bg-indigo-700 text-white text-sm font-bold rounded-lg hover:bg-indigo-800">完整备份</button>
                   <button
                     onClick={() => onExport('progress')}
-                    className="flex-1 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 flex items-center justify-center gap-2"
+                    className="flex-1 px-2 py-2 bg-indigo-600 text-white text-sm font-bold rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 flex items-center justify-center gap-2"
                   >
                     <ListChecks weight="fill" /> 仅学习进度
                   </button>
                   <button
                     onClick={() => onExport('settings')}
-                    className="flex-1 px-4 py-2 bg-white border-2 border-indigo-100 text-indigo-600 text-sm font-bold rounded-lg hover:bg-indigo-50 transition flex items-center justify-center gap-2"
+                    className="flex-1 px-2 py-2 bg-white border-2 border-indigo-100 text-indigo-600 text-sm font-bold rounded-lg hover:bg-indigo-50 transition flex items-center justify-center gap-2"
                   >
                     <Gear weight="fill" /> 仅设置
                   </button>
@@ -229,9 +235,9 @@ function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks
           </div>
 
           {/* Import */}
-          <div className="bg-amber-50 rounded-2xl p-6 border border-amber-100 hover:shadow-md transition">
+          <div className="bg-amber-50 rounded-2xl p-4 sm:p-5 border border-amber-100 hover:shadow-md transition">
             <div className="flex items-start gap-4">
-              <div className="p-3 bg-amber-100 text-amber-600 rounded-xl">
+              <div className="hidden sm:block p-3 bg-amber-100 text-amber-600 rounded-xl">
                 <Upload size={24} weight="bold" />
               </div>
               <div className="flex-1">
@@ -249,6 +255,7 @@ function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks
               </div>
             </div>
           </div>
+          </fieldset>
         </div>
       </div>
     </div>
@@ -256,27 +263,27 @@ function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks
 }
 
 // --- Component: MainMenu ---
-function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, realisticMode, onToggleRealisticMode, onOpenSettings }) {
+function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, realisticMode, onToggleRealisticMode, onOpenSettings, newVersion }) {
   const [isRandom, setIsRandom] = useState(false);
   const [selectedChapter, setSelectedChapter] = useState('all');
   const [showChapterDropdown, setShowChapterDropdown] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 flex flex-col items-center justify-center px-4 pb-6 pt-20 sm:px-6 sm:pt-24">
       {/* Realistic Mode Toggle - Top Left */}
-      <div className="absolute top-6 left-6">
+      <div className="absolute top-4 left-3 sm:top-6 sm:left-6">
         <button
           onClick={onToggleRealisticMode}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all border shadow-sm ${realisticMode
+          className={`flex items-center gap-1 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all border shadow-sm ${realisticMode
             ? 'bg-amber-500 text-white border-amber-600 shadow-amber-200'
             : 'bg-white/50 backdrop-blur-sm text-slate-500 border-slate-200 hover:text-amber-600 hover:border-amber-300'
             }`}
         >
           <Exam size={20} weight={realisticMode ? 'fill' : 'regular'} />
-          <span>{realisticMode ? '拟真模式 ON' : '拟真模式'}</span>
+          <span>拟真模式{realisticMode && <span className="hidden sm:inline"> ON</span>}</span>
         </button>
         {realisticMode && (
-          <div className="mt-2 text-xs text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+          <div className="hidden sm:block mt-2 text-xs text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
             ✓ 黑白图像 + 随机旋转
           </div>
         )}
@@ -285,17 +292,17 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
 
 
       {/* Settings Button */}
-      <div className="absolute top-6 right-6 flex items-center gap-3">
+      <div className="absolute top-4 right-3 sm:top-6 sm:right-6 flex items-center gap-1 sm:gap-3">
         <div className="flex bg-white/50 backdrop-blur-sm p-1 rounded-xl border border-slate-200 shadow-sm">
           <button
             onClick={() => onSwitchMajor('med')}
-            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${currentMajor === 'med' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:text-indigo-600'}`}
+            className={`px-1.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${currentMajor === 'med' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:text-indigo-600'}`}
           >
             药化专业
           </button>
           <button
             onClick={() => onSwitchMajor('non-med')}
-            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${currentMajor === 'non-med' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:text-indigo-600'}`}
+            className={`px-1.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${currentMajor === 'non-med' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:text-indigo-600'}`}
           >
             非药化专业
           </button>
@@ -304,15 +311,18 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
         <button
           onClick={onOpenSettings}
           className="p-3 bg-white/50 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
-          title="数据管理"
+          title="设置" aria-label="设置"
         >
           <Gear size={24} weight="fill" />
         </button>
       </div>
 
-      <div className="text-center mb-10">
-        <img src="/amc-butterfly.webp" alt="" width="88" height="88" className="mx-auto mb-4 drop-shadow-md" />
-        <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight">Awesome Medicinal Chemistry</h1>
+      <div className="text-center mb-8 w-full">
+        <img src={butterfly} alt="" width="360" height="122" className="mx-auto mb-2 h-auto w-full max-w-[360px] drop-shadow-md" />
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-800 tracking-tight">Awesome Medicinal Chemistry</h1>
+        {newVersion && <button onClick={onOpenSettings} className="mt-4 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
+          <Download weight="bold" />{newVersion === 'web' ? '网页版有更新' : '发现新版本 v' + newVersion} · 查看更新
+        </button>}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl w-full">
@@ -2060,6 +2070,8 @@ function App() {
     localStorage.setItem('drug_cards_disabled', JSON.stringify(disabledDrugs));
   }, [disabledDrugs]);
 
+  const updates = useUpdates([progress, disabledDrugs, currentMajor, realisticMode, enableBreaks]);
+
   const toggleDrug = (id) => {
     setDisabledDrugs(prev => {
       if (prev.includes(id)) {
@@ -2082,6 +2094,7 @@ function App() {
         currentMajor,
         realisticMode,
         enableBreaks,
+        autoUpdate: updates.enabled,
       };
     }
 
@@ -2142,6 +2155,7 @@ function App() {
           }
           // Optional: Restore preferences
           if (json.data.preferences) {
+            if (typeof json.data.preferences.autoUpdate === 'boolean') updates.changeEnabled(json.data.preferences.autoUpdate);
             if (json.data.preferences.currentMajor) setCurrentMajor(json.data.preferences.currentMajor);
             if (json.data.preferences.realisticMode !== undefined) setRealisticMode(json.data.preferences.realisticMode);
             if (json.data.preferences.enableBreaks !== undefined) setEnableBreaks(json.data.preferences.enableBreaks);
@@ -2503,9 +2517,11 @@ function App() {
           chapters={chapters}
           realisticMode={realisticMode}
           onToggleRealisticMode={() => setRealisticMode(prev => !prev)}
+          newVersion={updates.available}
           onOpenSettings={() => setShowSettingsModal(true)}
         />
         <DataManagementModal
+          updates={updates}
           isOpen={showSettingsModal}
           onClose={() => setShowSettingsModal(false)}
           onExport={handleExportData}

@@ -4,7 +4,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 target = sys.argv[1]
-limits = {"android": 31, "android/arm64": 13, "windows/amd64": 16}
+# Includes the HTTPS client, study backups and native update installation.
+limits = {"android": 33, "android/arm64": 13, "windows/amd64": 18.5}
 android = target.startswith("android")
 package, = Path("build").rglob("*.apk" if android else "*.exe")
 size = package.stat().st_size
@@ -16,6 +17,10 @@ if android:
     if target == "android":
         abis.update({"armeabi-v7a", "x86_64"})
     with ZipFile(package) as apk:
+        if b"studyInstaller" not in apk.read("classes.dex"):
+            raise SystemExit("Android update plugin missing")
+        if "REQUEST_INSTALL_PACKAGES".encode("utf-16-le") not in apk.read("AndroidManifest.xml"):
+            raise SystemExit("Android installer permission missing")
         libs = [item for item in apk.infolist() if item.filename.endswith("/libmygoapp.so")]
         if {item.filename for item in libs} != {f"lib/{abi}/libmygoapp.so" for abi in abis}:
             raise SystemExit("Unexpected Android ABI set")
