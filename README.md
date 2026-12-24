@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/apple-touch-icon.png" alt="药物化学应用图标" width="92" height="92">
+  <img src="docs/butterfly.webp" alt="彩蝶飞落在药物化学应用图标上" width="300" height="100">
 </p>
 
 <h1 align="center">Awesome Medicinal Chemistry</h1>
