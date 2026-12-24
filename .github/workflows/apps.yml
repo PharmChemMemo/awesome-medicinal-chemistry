@@ -44,6 +44,9 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: go mod tidy
+      - name: Test update selection, download integrity and rollback
+        if: matrix.platform == 'windows/amd64'
+        run: go test -race .
       - run: go build -o "$RUNNER_TEMP/mygo" ./cmd/mygo
         working-directory: mygo-src
       - run: '"$RUNNER_TEMP/mygo" build -platform ${{ matrix.platform }}'
