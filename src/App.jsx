@@ -5,7 +5,8 @@ import cardData from './data.json';
 import nonMedData from './非药化专业.json';
 import './index.css';
 import { gradeName, generateOptions, examPool, createExam, readExam } from './questions';
-import { difficulty, due, learned, migrate, recordAnswer, selectCards, startOfDay } from './review';
+import { classicKey, difficulty, due, learned, migrate, Rating, recordAnswer, reviewKey, reviewQueue, selectCards, startOfDay } from './review';
+import { DrawingReview, RatingButtons } from './ReviewCards';
 import { applyImport, beforeImport, mergeProgress, readStored, saveStored, validateImport } from './studyStorage';
 import butterfly from '../docs/butterfly.svg';
 import { UpdatePanel, useUpdates } from './Updates';
@@ -213,7 +214,7 @@ function DataManagementModal({ isOpen, onClose, onImport, onUndo, onExport, enab
               </div>
               <div className="flex-1">
                 <h3 className="font-bold text-slate-800 mb-1">导入数据恢复</h3>
-                <p className="text-sm text-slate-500 mb-4">学习进度按卡片合并，保留较新的记录。导入的设置将替换对应选项。</p>
+                <p className="text-sm text-slate-500 mb-4">认药名和画结构分别合并，保留各自较新的记录。导入的设置将替换对应选项。</p>
                 <label className="px-4 py-2 bg-amber-500 text-white text-sm font-bold rounded-lg hover:bg-amber-600 transition shadow-lg shadow-amber-200 flex items-center gap-2 w-fit cursor-pointer">
                   <Upload weight="fill" /> 选择文件导入
                   <input
@@ -322,9 +323,9 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
           className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
           <h3 className="text-xl font-bold text-slate-800 mb-2">深度复习</h3>
-          <p className="text-slate-500 text-sm mb-4">按记忆难度安排间隔<br />优先复习逾期药物</p>
+          <p className="text-slate-500 text-sm mb-4">FSRS-7 间隔复习<br />认药名 {stats.nameDue} 张 · 画结构 {stats.drawDue} 张</p>
           <div className="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full w-fit">
-            今日到期 {stats.reviewCount} 张
+            今日到期 {stats.nameDue + stats.drawDue} 张
           </div>
         </button>
 
@@ -543,7 +544,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
     [currentIndex, realisticMode]);
   const [showInterimDetails, setShowInterimDetails] = useState(false);
   const [lastQuizResult, setLastQuizResult] = useState(null);
-  const [rating, setRating] = useState(4);
+  const [rating, setRating] = useState(Rating.Good);
 
   const handleNext = () => {
     if (currentIndex < cards.length - 1) {
@@ -587,30 +588,42 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
 
     const forgot = action === 'forgot' || !lastQuizResult;
     if (tempStage === 'check' && !forgot) {
-      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null, quality: rating });
+      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null, grade: rating });
       handleNext();
       return;
     }
     const nextStage = forgot ? 0 : tempStage + 1;
     if (nextStage >= 3) {
-      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null, quality: 4 });
+      // Retrying after a lapse is practice, even if the short FSRS interval elapsed mid-quiz.
+      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null,
+        grade: initialReviewMode ? undefined : Rating.Good });
       handleNext();
       return;
     }
     const nextReviewTemp = initialReviewMode ? nextStage : null;
     const stage = { learningStage: nextStage, reviewTempStage: nextReviewTemp };
     if (initialReviewMode) stage.status = 'mastered';
-    updateProgress(currentCard.id, forgot ? { ...stage, quality: 2 } : stage);
+    updateProgress(currentCard.id, tempStage === 'check' && forgot ? { ...stage, grade: Rating.Again } : stage);
     const queue = [...cards];
     queue.splice(currentIndex + 4 + Math.floor(Math.random() * 5), 0, { ...currentCard, ...stage });
     setCards(queue);
     setCurrentIndex(currentIndex + 1);
   };
 
+  if (currentCard.direction === 'draw') {
+    const key = reviewKey(currentCard, 'draw');
+    return <DrawingReview key={key} card={currentCard} record={progress[key]} Editor={JSMEEditor}
+      image={getImagePath(currentCard.image, imageRotation)}
+      onRate={grade => {
+        updateProgress(key, { status: grade === Rating.Again ? 'unknown' : 'mastered', grade });
+        handleNext();
+      }} />;
+  }
+
   if (showInterimDetails) {
     const finalAnswer = tempStage === 'check' || tempStage === 2;
     const preview = lastQuizResult && finalAnswer
-      ? recordAnswer(progress[currentCard.id], { quality: tempStage === 'check' ? rating : 4 }, Date.now())
+      ? recordAnswer(progress[currentCard.id], { grade: tempStage === 'check' ? rating : initialReviewMode ? undefined : Rating.Good }, Date.now())
       : null;
     return (
       <div className="w-full h-full p-4 md:p-6 max-w-6xl mx-auto flex flex-col md:flex-row gap-6">
@@ -669,24 +682,19 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
           <div className="w-full h-80 mb-6 bg-slate-50 rounded-xl flex items-center justify-center p-4">
             <img src={getImagePath ? getImagePath(currentCard.image, imageRotation) : currentCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-800 mb-6">这个药物熟悉吗？</h2>
-          <p className="mb-4 text-sm text-slate-500">先回忆药名，再按回忆难度选择。</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
-            <button
-              onClick={() => {
-                setLastQuizResult(false);
-                setCards(prev => prev.map((card, i) => i === currentIndex ? { ...card, reviewTempStage: 0 } : card));
-                updateProgress(currentCard.id, { status: 'mastered', reviewTempStage: 0, quality: 2 });
-              }}
-              className="py-3 rounded-xl bg-rose-100 text-rose-700 font-bold"
-            >忘记了</button>
-            {['困难', '熟悉', '轻松'].map((label, i) => (
-              <button key={label} className="py-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100"
-                onClick={() => { setRating(i + 3); setLastQuizResult(true); setShowInterimDetails(true); }}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <h2 className="text-2xl font-bold text-slate-800 mb-6">看结构，回忆药名</h2>
+          <p className="mb-4 text-sm text-slate-500">答对但费力选「困难」，答错选「忘记了」。</p>
+          <RatingButtons record={progress[currentCard.id]} onRate={grade => {
+            if (grade === Rating.Again) {
+              setLastQuizResult(false);
+              setCards(prev => prev.map((card, i) => i === currentIndex ? { ...card, reviewTempStage: 0 } : card));
+              updateProgress(currentCard.id, { status: 'mastered', reviewTempStage: 0, grade });
+            } else {
+              setRating(grade);
+              setLastQuizResult(true);
+              setShowInterimDetails(true);
+            }
+          }} />
         </div>
       </div>
     );
@@ -781,8 +789,14 @@ function ModeSetupView({
   const [onlyMaster, setOnlyMaster] = useState(false);
 
   const [includeFuture, setIncludeFuture] = useState(false);
-  const availableCount = selectCards(allCards, progress, disabledDrugs, mode, now, includeFuture)
-    .filter(c => selectedChapters.includes(c.chapter) && (!onlyMaster || c.type === 'master')).length;
+  const [includeNew, setIncludeNew] = useState(false);
+  const scope = allCards.filter(c => selectedChapters.includes(c.chapter) && (!onlyMaster || c.type === 'master'));
+  const dueCount = direction => selectCards(scope, progress, disabledDrugs, 'review', now, { direction }).length;
+  const nameDue = mode === 'review' ? dueCount('name') : 0;
+  const drawDue = mode === 'review' ? dueCount('draw') : 0;
+  const [direction, setDirection] = useState(drawDue && !nameDue ? 'draw' : 'name');
+  const options = { direction, includeFuture, includeNew };
+  const availableCount = selectCards(scope, progress, disabledDrugs, mode, now, options).length;
 
   const toggleChapter = (chapter) => {
     setSelectedChapters(prev =>
@@ -797,7 +811,7 @@ function ModeSetupView({
 
   const handleStart = () => {
     if (selectedChapters.length === 0) return;
-    onStart(selectedChapters, isRandom ? 'random' : 'sequential', onlyMaster, includeFuture);
+    onStart(selectedChapters, isRandom ? 'random' : 'sequential', onlyMaster, options);
   };
 
   const config = {
@@ -811,7 +825,7 @@ function ModeSetupView({
     },
     review: {
       title: '深度复习',
-      subtitle: '按 SM-2 间隔复习，包含此前逾期的卡片',
+      subtitle: 'FSRS-7 · 两个方向独立安排复习',
       color: 'from-purple-500 to-indigo-600',
       icon: <Brain size={28} weight="fill" />,
       btnText: '开始复习',
@@ -835,6 +849,24 @@ function ModeSetupView({
         </div>
 
         <div className="p-6 space-y-6">
+          {mode === 'review' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="复习方向">
+                {[['name', '认药名', nameDue], ['draw', '画结构', drawDue]].map(([key, label, count]) => (
+                  <button key={key} aria-pressed={direction === key} onClick={() => setDirection(key)}
+                    className={`rounded-xl py-3 font-bold transition ${direction === key ? 'bg-purple-100 text-purple-800 ring-2 ring-purple-500' : 'bg-slate-50 text-slate-600'}`}>
+                    {label}<span className="block text-xs font-normal mt-1">到期 {count} 张</span>
+                  </button>
+                ))}
+              </div>
+              {direction === 'draw' && (
+                <label className="flex items-center gap-2 text-sm text-purple-800">
+                  <input type="checkbox" checked={includeNew} onChange={e => setIncludeNew(e.target.checked)} />
+                  加入未练过的结构题（仅掌握药）
+                </label>
+              )}
+            </div>
+          )}
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-slate-800">选择章节</h3>
@@ -864,13 +896,13 @@ function ModeSetupView({
           {mode === 'review' && (
             <label className="flex items-center gap-2 text-sm text-purple-800">
               <input type="checkbox" checked={includeFuture} onChange={e => setIncludeFuture(e.target.checked)} />
-              同时练习未到期卡片（提前答对不会延长间隔）
+              练习未到期卡片（答对不延长间隔）
             </label>
           )}
           <div className="p-4 bg-slate-50 rounded-2xl">
             <div className="flex items-center flex-wrap gap-4">
               <div className="text-sm">
-                <span className="text-slate-500">待处理药物: </span>
+                <span className="text-slate-500">本轮卡片 </span>
                 <span className="font-bold text-indigo-600">{availableCount}</span>
               </div>
               {mode === 'learning' && (
@@ -884,17 +916,19 @@ function ModeSetupView({
                   </button>
                 </div>
               )}
-              <div className="flex items-center gap-2 border-l border-slate-200 pl-4 ml-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={onlyMaster}
-                    onChange={(e) => setOnlyMaster(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span className="text-sm font-bold text-slate-600">只看掌握药</span>
-                </label>
-              </div>
+              {direction !== 'draw' && (
+                <div className="flex items-center gap-2 border-l border-slate-200 pl-4 ml-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={onlyMaster}
+                      onChange={(e) => setOnlyMaster(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="text-sm font-bold text-slate-600">只看掌握药</span>
+                  </label>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1441,12 +1475,16 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
   };
 
   // 获取学习状态
-  const getCardStatus = (cardId) => {
+  const getCardStatus = (card) => {
+    const cardId = card.id;
     const p = progress[cardId];
+    const drawing = card.type === 'master' && progress[reviewKey(card, 'draw')];
     if (disabledDrugs.includes(cardId)) return { label: '已禁用', color: 'bg-slate-200 text-slate-400' };
+    if (due(drawing, Date.now())) return { label: '画结构到期', color: 'bg-purple-100 text-purple-700' };
+    if (!p && drawing) return { label: '已练结构', color: 'bg-blue-100 text-blue-600' };
     if (!p) return { label: '未学习', color: 'bg-slate-100 text-slate-500' };
     if (due(p, Date.now())) return { label: '待复习', color: 'bg-purple-100 text-purple-700' };
-    if (learned(p)) return { label: '已掌握', color: 'bg-emerald-100 text-emerald-600' };
+    if (learned(p)) return { label: card.type === 'master' && !learned(drawing) ? '已认药名' : '已掌握', color: 'bg-emerald-100 text-emerald-600' };
     if (p.status === 'unknown') return { label: '待重学', color: 'bg-rose-50 text-rose-700' };
     if (p.learningStage > 0) return { label: '学习中', color: 'bg-blue-100 text-blue-600' };
     return { label: '未学习', color: 'bg-slate-100 text-slate-500' };
@@ -1552,7 +1590,7 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredCards.map(card => {
-                  const status = getCardStatus(card.id);
+                  const status = getCardStatus(card);
                   const isDisabled = disabledDrugs.includes(card.id);
                   return (
                     <div
@@ -1625,16 +1663,15 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
               <div>
                 <h2 className="text-2xl font-bold text-slate-800">{selectedCard.cn}</h2>
                 <p className="text-slate-400 font-mono text-sm mt-1">{selectedCard.en}</p>
-                {progress[selectedCard.id]?.nextReviewAt && (
-                  <ReviewInfo record={progress[selectedCard.id]} />
-                )}
+                <ReviewInfo label="认药名" record={progress[selectedCard.id]} />
+                {selectedCard.type === 'master' && <ReviewInfo label="画结构" record={progress[reviewKey(selectedCard, 'draw')]} />}
                 <div className="flex flex-wrap items-center gap-2 mt-3">
                   <span className="text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-600">{selectedCard.chapter.split(' ')[0]}</span>
                   <span className={`text-xs px-2 py-1 rounded-full ${selectedCard.type === 'master' ? 'bg-amber-100 text-amber-700' : 'bg-sky-100 text-sky-700'}`}>
                     {selectedCard.type === 'master' ? '默写模式' : '识图模式'}
                   </span>
-                  <span className={`text-xs px-2 py-1 rounded-full ${getCardStatus(selectedCard.id).color}`}>
-                    {getCardStatus(selectedCard.id).label}
+                  <span className={`text-xs px-2 py-1 rounded-full ${getCardStatus(selectedCard).color}`}>
+                    {getCardStatus(selectedCard).label}
                   </span>
                 </div>
               </div>
@@ -1684,9 +1721,11 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
 // --- Component: Main App ---
 const everyCard = [...cardData, ...nonMedData];
 
-function ReviewInfo({ record }) {
+function ReviewInfo({ label, record }) {
+  if (record?.nextReviewAt == null) return <p className="text-sm text-slate-500 mt-2">{label} · {record?.learningStage ? '学习中' : '未练习'}</p>;
+  const when = new Date(record.nextReviewAt).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' });
   return <p className="text-sm text-purple-800 mt-2">
-    下次复习 {new Date(record.nextReviewAt).toLocaleDateString('zh-CN')} · 难度{difficulty(record)} · 连续答对 {record.correctStreak} 次
+    {label && <strong>{label} · </strong>}下次复习 {when} · 难度 {difficulty(record)} · 连续答对 {record.correctStreak} 次
   </p>;
 }
 
@@ -1722,7 +1761,9 @@ function App() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const refresh = () => setNow(Date.now());
-    const timer = setTimeout(refresh, Math.max(1, startOfDay(now, 1) - Date.now()));
+    const next = Object.values(progress).reduce((at, record) =>
+      record.nextReviewAt > now ? Math.min(at, record.nextReviewAt) : at, startOfDay(now, 1));
+    const timer = setTimeout(refresh, Math.max(1, next - Date.now()));
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     return () => {
@@ -1730,7 +1771,7 @@ function App() {
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [now]);
+  }, [now, progress]);
 
   // Helper: Get image path based on realistic mode (with random rotation suffix)
   const getImagePath = useCallback((imagePath, rotation = null, mono = realisticMode) => {
@@ -1837,7 +1878,7 @@ function App() {
     if (studyMode !== "mix") {
       cards = cards.filter(c => c.type === studyMode);
     }
-    if (reviewWeakness) cards = cards.filter(c => progress[c.id]?.status === 'unknown');
+    if (reviewWeakness) cards = cards.filter(c => progress[classicKey(c)]?.status === 'unknown');
 
     if (cards.length > 0) {
       const shuffled = [...cards].sort(() => Math.random() - 0.5);
@@ -1878,9 +1919,9 @@ function App() {
   const markResult = useCallback((status) => {
     if (currentView !== 'card' || !currentCard || isTransitioning) return;
     const correct = status === 'known';
-    updateProgress(currentCard.id, {
+    updateProgress(classicKey(currentCard), {
       status: correct ? 'mastered' : 'unknown', learningStage: correct ? 3 : 0,
-      reviewTempStage: null, quality: correct ? 4 : 2,
+      reviewTempStage: null, grade: correct ? Rating.Good : Rating.Again,
     });
     handleNext();
   }, [currentView, currentCard, handleNext, isTransitioning, updateProgress]);
@@ -1888,7 +1929,8 @@ function App() {
   const optionPool = useMemo(() => allCards.filter(c => !disabledDrugs.includes(c.id)), [allCards, disabledDrugs]);
   const stats = {
     learningCount: selectCards(allCards, progress, disabledDrugs, 'learning', now).length,
-    reviewCount: selectCards(allCards, progress, disabledDrugs, 'review', now).length,
+    nameDue: selectCards(allCards, progress, disabledDrugs, 'review', now).length,
+    drawDue: selectCards(allCards, progress, disabledDrugs, 'review', now, { direction: 'draw' }).length,
   };
 
   const updates = useUpdates([progress, disabledDrugs, currentMajor, realisticMode, enableBreaks], storageError);
@@ -1924,7 +1966,7 @@ function App() {
     }
 
     const data = {
-      version: "1.0",
+      version: "2.0",
       type: type, // Record what was exported
       exportedAt: new Date().toISOString(),
       data: backupData
@@ -1989,7 +2031,7 @@ function App() {
   const [sessionConfig, setSessionConfig] = useState(null);
 
   // View Switching Logic which prepares cards
-  const enterMode = (mode, orderMode = 'sequential', chapterInput = 'all', onlyMaster = false, includeFuture = false) => {
+  const enterMode = (mode, orderMode = 'sequential', chapterInput = 'all', onlyMaster = false, options = {}) => {
     // Save Config for Continuous Fetching
     const chaptersToUse = Array.isArray(chapterInput) ? chapterInput : [chapterInput];
     setSessionConfig({ mode, orderMode, chapters: chaptersToUse, onlyMaster });
@@ -2016,10 +2058,7 @@ function App() {
     if (mode === 'learning') {
       cards = generateLearningBatch(baseCards, progress, orderMode, 15);
     } else if (mode === 'review') {
-      cards = selectCards(baseCards, progress, disabledDrugs, 'review', Date.now(), includeFuture)
-        .sort((a, b) => Number(progress[b.id].reviewTempStage != null) - Number(progress[a.id].reviewTempStage != null)
-          || progress[a.id].nextReviewAt - progress[b.id].nextReviewAt)
-        .map(c => ({ ...c, learningStage: 3, reviewTempStage: progress[c.id].reviewTempStage ?? 'check' }));
+      cards = reviewQueue(baseCards, progress, disabledDrugs, Date.now(), options);
     } else if (mode === 'card') {
       setSelectedChapter('all');
       setReviewWeakness(false);
@@ -2193,7 +2232,7 @@ function App() {
         allCards={allCards}
         disabledDrugs={disabledDrugs}
         now={now}
-        onStart={(selected, orderMode, onlyMaster, includeFuture) => enterMode('review', orderMode, selected, onlyMaster, includeFuture)}
+        onStart={(selected, orderMode, onlyMaster, options) => enterMode('review', orderMode, selected, onlyMaster, options)}
         onExit={() => setCurrentView('home')}
         progress={progress}
       />
