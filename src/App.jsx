@@ -10,8 +10,7 @@ import { applyImport, beforeImport, mergeProgress, readStored, saveStored, valid
 import butterfly from '../docs/butterfly.svg';
 import { UpdatePanel, useUpdates } from './Updates';
 
-// --- JSME Loader (CDN Only for Reliability) ---
-// Note: Offline GWT files are complex to scrape. We default to online CDN.
+// Load the bundled JSME editor on demand.
 const ensureJsmeReady = (() => {
   let promise;
   return () => {
@@ -28,8 +27,10 @@ const ensureJsmeReady = (() => {
         s.src = "/libs/jsme/jsme.nocache.js";
         s.async = true;
         s.onerror = () => {
-          console.error("Failed to load JSME from CDN.");
-          // Could add a retry or alert here
+          s.remove();
+          promise = null;
+          clearInterval(timer);
+          reject(new Error('JSME load failed'));
         };
         document.body.appendChild(s);
       }
@@ -38,7 +39,12 @@ const ensureJsmeReady = (() => {
       const timer = setInterval(() => {
         tries++;
         if (window.JSApplet && window.JSApplet.JSME) { clearInterval(timer); resolve(); }
-        if (tries > 100) { clearInterval(timer); reject(new Error("JSME init timeout - Check Internet Connection")); }
+        if (tries > 100) {
+          clearInterval(timer);
+          document.getElementById('jsme-script')?.remove();
+          promise = null;
+          reject(new Error('JSME init timeout'));
+        }
       }, 200);
     });
     return promise;
@@ -56,7 +62,7 @@ function JSMEEditor({ id, onReady }) {
       onReady && onReady(applet);
     }).catch(e => {
       console.error(e);
-      if (containerRef.current) containerRef.current.innerHTML = "<div class='flex items-center justify-center h-full text-red-400 p-4 text-center text-sm'>Could not load editor.<br>Check connection.</div>";
+      if (!cancelled && containerRef.current) containerRef.current.innerHTML = "<div class='flex items-center justify-center h-full text-red-400 p-4 text-center text-sm'>画布加载失败，请翻面自评或切换卡片后重试。</div>";
     });
     return () => { cancelled = true; if (containerRef.current) containerRef.current.innerHTML = ""; };
   }, [id]);
@@ -524,7 +530,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
 
 // --- Component: Learning Flow ---
 // --- Component: Learning Flow ---
-function LearningFlow({ cards: initialCards, optionPool, onExit, updateProgress, initialReviewMode = false, getImagePath, realisticMode, enableBreaks = true, onFetchMore }) {
+function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updateProgress, initialReviewMode = false, getImagePath, realisticMode, enableBreaks = true, onFetchMore }) {
   const [cards, setCards] = useState(initialCards);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentCard, setCurrentCard] = useState(initialCards[0]);
@@ -618,7 +624,6 @@ function LearningFlow({ cards: initialCards, optionPool, onExit, updateProgress,
   };
 
   const handleDetailAction = (action) => {
-    // Action is now optional or derived from lastQuizResult
     setShowInterimDetails(false);
 
     const forgot = action === 'forgot' || !lastQuizResult;
@@ -643,8 +648,11 @@ function LearningFlow({ cards: initialCards, optionPool, onExit, updateProgress,
     setCurrentIndex(currentIndex + 1);
   };
 
-  // 优先检查 showInterimDetails，确保详情页能在任何阶段显示
   if (showInterimDetails) {
+    const finalAnswer = tempStage === 'check' || tempStage === 2;
+    const preview = lastQuizResult && finalAnswer
+      ? recordAnswer(progress[currentCard.id], { quality: tempStage === 'check' ? rating : 4 }, Date.now())
+      : null;
     return (
       <div className="w-full h-full p-4 md:p-6 max-w-6xl mx-auto flex flex-col md:flex-row gap-6">
         <div className="flex-1 bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden flex flex-col">
@@ -668,8 +676,10 @@ function LearningFlow({ cards: initialCards, optionPool, onExit, updateProgress,
               <div className={`p-4 rounded-xl flex items-center gap-3 ${lastQuizResult ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                 {lastQuizResult ? <CheckCircle size={24} weight="fill" /> : <WarningCircle size={24} weight="fill" />}
                 <div>
-                  <p className="font-bold">{lastQuizResult ? "回答正确" : "回答错误"}</p>
-                  <p className="text-xs opacity-80">{lastQuizResult ? "点击「下一个」累积熟练度" : "熟练度已重置，请加强记忆"}</p>
+                  <p className="font-bold">{tempStage === 'check' ? '核对药名后确认复习' : lastQuizResult ? '回答正确' : '回答错误'}</p>
+                  {preview ? <ReviewInfo record={preview} /> : (
+                    <p className="text-xs opacity-80">{lastQuizResult ? '下一阶段将再次练习这张卡片' : '这张卡片将重新加入练习'}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -1739,6 +1749,18 @@ function App() {
   const [enableBreaks, setEnableBreaks] = useStored('enable_breaks', true, setStorageError);
   const [disabledDrugs, setDisabledDrugs] = useStored('drug_cards_disabled', [], setStorageError);
   const [progress, setProgress] = useStored('drug_cards_progress', {}, setStorageError, data => migrate(data, Date.now(), everyCard));
+  useEffect(() => {
+    const onStorage = e => {
+      if (e.key !== 'drug_cards_progress' || !e.newValue) return;
+      const incoming = migrate(readStored(e.key, {}), Date.now(), everyCard);
+      setProgress(prev => {
+        const merged = mergeProgress(prev, incoming);
+        return Object.keys(merged).every(id => merged[id] === prev[id]) ? prev : merged;
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [setProgress]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const refresh = () => setNow(Date.now());
@@ -1857,10 +1879,7 @@ function App() {
     if (studyMode !== "mix") {
       cards = cards.filter(c => c.type === studyMode);
     }
-    if (reviewWeakness) {
-      const weakCards = cards.filter(c => progress[c.id]?.status === 'unknown');
-      cards = weakCards.length > 0 ? weakCards : [];
-    }
+    if (reviewWeakness) cards = cards.filter(c => progress[c.id]?.status === 'unknown');
 
     if (cards.length > 0) {
       const shuffled = [...cards].sort(() => Math.random() - 0.5);
@@ -2273,6 +2292,7 @@ function App() {
           <LearningFlow
             cards={filteredCards}
             optionPool={optionPool}
+            progress={progress}
             updateProgress={updateProgress}
             onExit={() => setCurrentView('home')}
             getImagePath={getImagePath}
@@ -2300,6 +2320,7 @@ function App() {
           <LearningFlow
             cards={filteredCards}
             optionPool={optionPool}
+            progress={progress}
             initialReviewMode={true}
             updateProgress={updateProgress}
             onExit={() => setCurrentView('home')}

@@ -87,3 +87,12 @@ test('partial storage failure rolls back the import and keeps the previous progr
   saveStored(db, 'drug_cards_progress', '{"other":"unknown"}');
   assert.equal(JSON.parse(db.getItem('drug_cards_previous')).drug_cards_progress, records.drug_cards_progress);
 });
+
+test('recovery salvages valid card records and keeps the damaged original', () => {
+  const db = storage();
+  const raw = JSON.stringify({A: {status:'mastered', lastReviewed:42},B:null});
+  db.setItem('drug_cards_progress',raw);
+  restore(db, JSON.stringify({drug_cards_progress:'{"A":"unknown","B":"known"}'}));
+  assert.equal(db.getItem('drug_cards_progress_damaged'),raw);
+  assert.deepEqual(JSON.parse(db.getItem('drug_cards_progress')),{A:{status:'mastered',lastReviewed:42},B:'known'});
+});

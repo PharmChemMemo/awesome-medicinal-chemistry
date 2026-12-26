@@ -31,8 +31,11 @@ export function restore(storage, raw) {
   const data = JSON.parse(raw);
   if (!isObject(data)) return;
   for (const key of Object.keys(checks)) {
-    if (!valid(key, storage.getItem(key)) && valid(key, data[key])) {
-      storage.setItem(key, data[key]);
+    const old = storage.getItem(key);
+    if (!valid(key, old) && valid(key, data[key])) {
+      const value = key === 'drug_cards_progress' && old
+        ? JSON.stringify({ ...JSON.parse(data[key]), ...salvage(old) }) : data[key];
+      saveStored(storage, key, value);
     }
   }
 }
@@ -45,15 +48,15 @@ export async function prepareStorage() {
     try { restore(localStorage, await window.mygo.call('Updates.Load')); }
     catch { loadFailed = true; }
   }
-  try {
-    restore(localStorage, localStorage.getItem(PREVIOUS));
-    restore(localStorage, localStorage.getItem(SNAPSHOT));
-  } catch { /* retain live records */ }
+  for (const key of [PREVIOUS, SNAPSHOT]) {
+    try { restore(localStorage, localStorage.getItem(key)); } catch { /* try the other copy */ }
+  }
 }
 
 // Serialize native writes so an older, slower write cannot replace a newer one.
 export function mirror() {
-  if (!window.mygo?.call || loadFailed) return;
+  if (!window.mygo?.call) return;
+  if (loadFailed) throw Error('backup');
   const data = snapshot(localStorage);
   pending = pending.catch(() => {}).then(() => window.mygo.call('Updates.Save', data));
   return pending;
@@ -92,10 +95,23 @@ function validDisabled(data) {
   return Array.isArray(data) && data.every(id => typeof id === 'string' && id.length > 0);
 }
 
+// One damaged entry must not invalidate unrelated cards in either major.
+function salvage(raw) {
+  try {
+    const entries = JSON.parse(raw);
+    if (isObject(entries)) {
+      return Object.fromEntries(Object.entries(entries).filter(([id, r]) =>
+        id && !Object.hasOwn(Object.prototype, id) && validRecord(r)));
+    }
+  } catch { /* the original bytes are kept by saveStored */ }
+  return {};
+}
+
 export function readStored(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
     if (valid(key, raw)) return key === 'drug_cards_major' ? raw : JSON.parse(raw);
+    if (raw && key === 'drug_cards_progress') return salvage(raw);
   } catch { /* unavailable or damaged storage */ }
   return fallback;
 }

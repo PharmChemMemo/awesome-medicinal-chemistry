@@ -66,5 +66,5 @@ export function selectCards(cards, progress, disabled, mode, now, includeFuture 
 }
 
 export function difficulty(record) {
-  return record.easeFactor < 2 ? '较难' : record.easeFactor > 2.5 ? '轻松' : '适中';
+  return record.easeFactor < 2.5 ? '较难' : record.easeFactor > 2.5 ? '轻松' : '适中';
 }
