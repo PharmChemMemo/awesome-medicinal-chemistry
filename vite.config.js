@@ -9,7 +9,7 @@ const oclDist = dirname(require.resolve('openchemlib'))
 const fsrsDist = dirname(require.resolve('ts-fsrs'))
 const kitDist = dirname(createRequire(require.resolve('ts-fsrs')).resolve('@open-spaced-repetition/srs-kit'))
 
-// Only SMILES parsing and canonical 2D graph IDs are used. Do not bundle the
+// Sketching, layout and grading use 2D molecular graphs. Do not bundle the
 // optional force field / conformer tables into every ABI of the universal APK.
 const graphOnly = {
     name: 'openchemlib-graph-only',

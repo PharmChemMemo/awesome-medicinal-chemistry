@@ -114,7 +114,7 @@ const server=http.createServer((req,res)=>{
  const answer=JSON.parse(fs.readFileSync('src/data.json')).find(c=>c.id===draft.name[0].id).cn;
  await study.getByRole('textbox').fill(answer);
  await click('下一题');
- await study.getByText('写出化学结构式').waitFor();
+ await study.getByRole('application',{name:'分子结构画布'}).waitFor();
  await study.reload();
  await click(/模拟考试/);
  await click(/继续上次考试/);
@@ -173,28 +173,24 @@ const server=http.createServer((req,res)=>{
  await ui.addInitScript(disabled=>{
    localStorage.setItem('drug_cards_disabled',JSON.stringify(disabled));
    localStorage.setItem('drug_cards_major','non-med');
-   window.jsmeOnLoad=()=>{
-     const JSME=window.JSApplet.JSME;
-     window.JSApplet.JSME=new Proxy(JSME,{construct(target,args){
-       window.editor=new target(...args);
-       return window.editor;
-     }});
-   };
  },nonMed.filter(c=>!enabled.includes(c.id)).map(c=>c.id));
  await ui.goto(base);
  await ui.getByRole('button',{name:/经典模式/}).click();
- await ui.waitForFunction(()=>!!window.editor);
- const id=(await ui.locator('[id^=jsme_mas]').first().getAttribute('id')).slice(5);
+ const id=await ui.locator('[data-card]').getAttribute('data-card');
  const correct=nonMed.find(c=>c.id===id);
  const wrong=correct.en==='Aspirin'?'CC(=O)Oc1ccc(C(O)=O)cc1':'CC(=O)Nc1ccccc1O';
  const draw=async value=>{
-   await ui.evaluate(s=>window.editor.readGenericMolecularInput(s),value);
-   await ui.waitForFunction(()=>window.editor.smiles().length>0);
+   await ui.evaluate(text=>{
+     const clipboardData=new DataTransfer();
+     clipboardData.setData('text/plain',text);
+     document.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));
+   },value);
+   await ui.locator('[data-bond]').first().waitFor();
    await ui.getByRole('button',{name:'提交验证'}).click();
  };
  await draw(wrong);
  await ui.getByText('结构不匹配').waitFor();
- await ui.getByText('再试一次').click();
+ await ui.getByText(/元素数量一致/).waitFor();
  await draw(correct.smiles);
  await ui.getByText('回答正确！').waitFor();
  await ui.getByText('Card 2 / 2').waitFor();
@@ -255,6 +251,7 @@ const server=http.createServer((req,res)=>{
  await fresh.locator('input[type=file]').waitFor({state:'detached',timeout:5000});
  assert.deepEqual(await fresh.evaluate(()=>JSON.parse(localStorage.drug_cards_progress)),updated);
  console.log('OK independent drawing, timed due refresh, old name schedule and backup round trip');
+ await require('./sketch.browser.cjs')(b,base,errors);
  assert.deepEqual(errors,[]);
  } finally {await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

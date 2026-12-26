@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const datasets = [
   { file: 'data.json', directory: 'images' },
@@ -38,7 +38,13 @@ for (const { file, directory } of datasets) {
   }
 }
 
-checkAsset('/libs/jsme/jsme.nocache.js', 'the JSME editor');
+const files = readdirSync(new URL('assets/', dist));
+for (const ext of ['js','css']) {
+  if (!files.some(name => name.startsWith('DrawingTask-') && name.endsWith('.' + ext))) {
+    errors.push('Missing offline drawing editor .' + ext);
+  }
+}
+checkAsset('/licenses/OpenChemLib.txt', 'the chemistry library');
 
 for (const icon of ['amc-butterfly.webp', 'favicon.ico', 'apple-touch-icon.png']) {
   checkAsset(`/${icon}`, 'site branding');
@@ -48,5 +54,5 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`Verified production assets for ${cardCount} cards and the JSME editor.`);
+  console.log(`Verified production assets for ${cardCount} cards and the offline drawing editor.`);
 }
