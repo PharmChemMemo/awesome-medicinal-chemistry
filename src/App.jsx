@@ -426,7 +426,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
 
       <div className="flex w-full gap-6 flex-col md:flex-row items-stretch">
         {/* Left: Feedback Panel - shows question before answering, details after */}
-        <div className="w-full md:w-1/2 bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 p-6 flex flex-col items-center min-h-[400px] justify-center">
+        <div className={`w-full md:w-1/2 bg-white rounded-3xl shadow-xl overflow-auto border border-slate-100 p-6 flex flex-col items-center ${answered ? 'h-[504px]' : 'min-h-[400px] justify-center'}`}>
           {/* Before answering: show the QUESTION, hide the ANSWER */}
           {!answered ? (
             <>
@@ -450,7 +450,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
           ) : (
             // After answering: show full details for hovered/correct card
             <>
-              <div className="w-full h-56 flex items-center justify-center p-4 bg-slate-50 rounded-2xl mb-4 relative">
+              <div className="w-full h-56 shrink-0 flex items-center justify-center p-4 bg-slate-50 rounded-2xl mb-4 relative">
                 <img src={getImagePath ? getImagePath(displayCard.image, imageRotation) : displayCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
                 {hoveredOption && hoveredOption.id !== card.id && (
                   <div className="absolute top-2 right-2 bg-rose-500 text-white text-xs px-2 py-1 rounded">干扰项</div>
@@ -460,7 +460,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
               <p className="text-slate-400 text-sm mb-4">{displayCard.en}</p>
               <div className="text-left w-full bg-slate-50 p-4 rounded-xl text-sm text-slate-600 overflow-y-auto max-h-32">
                 {getEfficacyDescription(displayCard)}
-                <div className="mt-2 text-xs text-slate-400">将鼠标悬停在选项上查看其他药物详情</div>
+                <div className="mt-2 text-xs text-slate-400 hidden md:block">将鼠标悬停在选项上查看其他药物详情</div>
               </div>
             </>
           )}
@@ -485,7 +485,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
                 <button
                   key={idx}
                   onClick={() => handleSelect(opt)}
-                  onMouseEnter={() => answered && setHoveredOption(opt)}
+                  onMouseEnter={() => answered && window.matchMedia('(hover: hover)').matches && setHoveredOption(opt)}
                   onMouseLeave={() => answered && setHoveredOption(null)}
                   className={`relative p-4 rounded-xl text-left transition-all border-2 flex flex-col items-center justify-center gap-2 cursor-pointer ${styleClass}`}
                 >
@@ -533,58 +533,17 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
 function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updateProgress, initialReviewMode = false, getImagePath, realisticMode, enableBreaks = true, onFetchMore }) {
   const [cards, setCards] = useState(initialCards);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [currentCard, setCurrentCard] = useState(initialCards[0]);
-  // 初始化 tempStage 为第一张卡片的阶段，而不是 null
-  const [tempStage, setTempStage] = useState(() => {
-    const firstCard = initialCards[0];
-    if (!firstCard) return 0;
-    return firstCard.reviewTempStage ?? firstCard.learningStage ?? 0;
-  });
-  const [quizOptions, setQuizOptions] = useState(() => {
-    // 如果初始阶段是 0 或 2，需要预先生成选项
-    const firstCard = initialCards[0];
-    const stage = firstCard?.reviewTempStage ?? firstCard?.learningStage ?? 0;
-    if (stage === 0 || stage === 2) {
-      return generateOptions(firstCard, optionPool, 3);
-    }
-    return [];
-  });
+  const currentCard = cards[currentIndex];
+  const tempStage = currentCard.reviewTempStage ?? currentCard.learningStage ?? 0;
+  // Generate a single question before it is visible. An effect would reshuffle
+  // the first paint under a user's tap, especially when resuming a lapse.
+  const quizOptions = useMemo(() => (tempStage === 'check' || tempStage === 1)
+    ? [] : generateOptions(currentCard, optionPool), [currentCard, optionPool, tempStage]);
+  const imageRotation = useMemo(() => realisticMode ? Math.floor(Math.random() * 4) * 90 : 0,
+    [currentIndex, realisticMode]);
   const [showInterimDetails, setShowInterimDetails] = useState(false);
   const [lastQuizResult, setLastQuizResult] = useState(null);
   const [rating, setRating] = useState(4);
-  const [imageRotation, setImageRotation] = useState(() => {
-    if (realisticMode) {
-      const rotations = [0, 90, 180, 270];
-      return rotations[Math.floor(Math.random() * rotations.length)];
-    }
-    return 0;
-  });
-
-  // Generate new random rotation when card changes (for realistic mode)
-  useEffect(() => {
-    if (realisticMode) {
-      const rotations = [0, 90, 180, 270];
-      setImageRotation(rotations[Math.floor(Math.random() * rotations.length)]);
-    } else {
-      setImageRotation(0);
-    }
-  }, [currentIndex, realisticMode]);
-
-  useEffect(() => {
-    if (!cards[currentIndex]) return;
-    const card = cards[currentIndex];
-    setCurrentCard(card);
-    const stage = card.reviewTempStage ?? card.learningStage ?? 0;
-    setTempStage(stage);
-
-    if (stage === 0) {
-      // Stage 0: Identify Name
-      setQuizOptions(generateOptions(card, optionPool, 3));
-    } else if (stage === 2) {
-      // Stage 2: Identify Structure (from Name)
-      setQuizOptions(generateOptions(card, optionPool, 3));
-    }
-  }, [currentIndex, cards]);
 
   const handleNext = () => {
     if (currentIndex < cards.length - 1) {
@@ -716,8 +675,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
             <button
               onClick={() => {
                 setLastQuizResult(false);
-                setTempStage(0);
-                setQuizOptions(generateOptions(currentCard, optionPool));
+                setCards(prev => prev.map((card, i) => i === currentIndex ? { ...card, reviewTempStage: 0 } : card));
                 updateProgress(currentCard.id, { status: 'mastered', reviewTempStage: 0, quality: 2 });
               }}
               className="py-3 rounded-xl bg-rose-100 text-rose-700 font-bold"
