@@ -199,12 +199,12 @@
   },
   {
     "cn": "艾瑞昔布",
-    "en": "Etoricoxib",
+    "en": "Imrecoxib",
     "chapter": "第八章 解热镇痛药、非甾体抗炎药和抗痛风药",
     "type": "familiarize",
     "id": "fam-Ch8-Etoricoxib",
     "image": "/assets/images_non_med/fam-Ch8-Etoricoxib.svg",
-    "smiles": "Cc1ccc(cn1)c2ncc(Cl)cc2c3ccc(cc3)[S](C)(=O)=O"
+    "smiles": "CCCN1CC(=C(C1=O)C2=CC=C(C=C2)C)C3=CC=C(C=C3)S(=O)(=O)C"
   },
   {
     "cn": "别嘌醇",
@@ -330,7 +330,7 @@
     "type": "familiarize",
     "id": "fam-Ch9-Oxaliplatin",
     "image": "/assets/images_non_med/fam-Ch9-Oxaliplatin.svg",
-    "smiles": "O=C1O[C@H]2[C@H](N[Pt]13NC4CCCCC4N3)OC1=O"
+    "smiles": "[NH2]1[C@@H]2CCCC[C@H]2[NH2][Pt]12OC(=O)C(=O)O2"
   },
   {
     "cn": "洛莫司汀",
@@ -528,7 +528,7 @@
     "type": "familiarize",
     "id": "fam-Ch10-Cefpirome",
     "image": "/assets/images_non_med/fam-Ch10-Cefpirome.svg",
-    "smiles": "CO/N=C(\\C(=O)N[C@H]1[C@H]2SCC(=C(N2C1=O)C([O-])=O)C[n+]1ccc2CCCc2c1)/c1csc(N)n1"
+    "smiles": "CO/N=C(/C1=CSC(=N1)N)\\C(=O)N[C@H]2[C@@H]3N(C2=O)C(=C(CS3)C[N+]4=CC=CC5=C4CCC5)C(=O)[O-]"
   },
   {
     "cn": "舒他西林",
@@ -690,7 +690,7 @@
     "type": "familiarize",
     "id": "fam-Ch11-1-Rifampicin",
     "image": "/assets/images_non_med/fam-Ch11-1-Rifampicin.svg",
-    "smiles": "C[C@H]1/C=C/C=C(\\C)/C(=O)NC2=C(C)C=C3C(O)=C4C(=O)C(=C(O)[C@@H](O)[C@@H](C)O[C@H](C)[C@H](O)[C@@H](C)[C@@H](OC(C)=O)[C@@H](C)/C=C/OC5(C)OC4=C3C2=O)C=NN5CCN(C)C"
+    "smiles": "C[C@H]1/C=C/C=C(\\C(=O)NC2=C(C(=C3C(=C2O)C(=C(C4=C3C(=O)[C@](O4)(O/C=C/[C@@H]([C@H]([C@H]([C@@H]([C@@H]([C@@H]([C@H]1O)C)O)C)OC(=O)C)C)OC)C)C)O)O)/C=N/N5CCN(CC5)C)/C"
   },
   {
     "cn": "克霉唑",
@@ -1143,7 +1143,7 @@
     "smiles": "CCC(=O)O[C@H]1CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3CC[C@]12C"
   },
   {
-    "cn": "甲羟孕酮",
+    "cn": "醋酸甲羟孕酮",
     "en": "Medroxyprogesterone Acetate",
     "chapter": "第十三章 甾体激素类",
     "type": "master",

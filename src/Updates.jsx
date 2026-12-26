@@ -19,8 +19,8 @@ async function checkWeb() {
   } finally { clearTimeout(timer); }
 }
 
-export function useUpdates(records) {
-  const [enabled, setEnabled] = useState(() => automatic(localStorage));
+export function useUpdates(records, storageError) {
+  const [enabled, setEnabled] = useState(() => { try { return automatic(localStorage); } catch { return false; } });
   const [version, setVersion] = useState('');
   const [available, setAvailable] = useState('');
   const [phase, setPhase] = useState('idle');
@@ -35,9 +35,10 @@ export function useUpdates(records) {
   useEffect(() => {
     try {
       localStorage.setItem(AUTO, String(enabled));
+      if (storageError) return;
       mirror()?.then(() => setBackupError(false), () => setBackupError(true));
     } catch { setBackupError(true); }
-  }, [progress, disabled, major, realistic, breaks, enabled]);
+  }, [progress, disabled, major, realistic, breaks, enabled, storageError]);
 
   useEffect(() => {
     if (native) native.call('Updates.Version').then(setVersion).catch(() => {});
@@ -106,6 +107,7 @@ export function useUpdates(records) {
     setError('');
     let timer;
     try {
+      if (storageError) throw Error('backup');
       const data = await backup();
       if (!native) {
         location.reload();

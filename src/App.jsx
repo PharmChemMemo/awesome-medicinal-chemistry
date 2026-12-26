@@ -4,11 +4,13 @@ import { KEY_POINTS_DB } from './keyPointsData';
 import cardData from './data.json';
 import nonMedData from './非药化专业.json';
 import './index.css';
+import { gradeName, generateOptions, examPool, createExam, readExam } from './questions';
+import { difficulty, due, learned, migrate, recordAnswer, selectCards, startOfDay } from './review';
+import { applyImport, beforeImport, mergeProgress, readStored, saveStored, validateImport } from './studyStorage';
 import butterfly from '../docs/butterfly.svg';
 import { UpdatePanel, useUpdates } from './Updates';
 
-// --- JSME Loader (CDN Only for Reliability) ---
-// Note: Offline GWT files are complex to scrape. We default to online CDN.
+// Load the bundled JSME editor on demand.
 const ensureJsmeReady = (() => {
   let promise;
   return () => {
@@ -25,8 +27,10 @@ const ensureJsmeReady = (() => {
         s.src = "/libs/jsme/jsme.nocache.js";
         s.async = true;
         s.onerror = () => {
-          console.error("Failed to load JSME from CDN.");
-          // Could add a retry or alert here
+          s.remove();
+          promise = null;
+          clearInterval(timer);
+          reject(new Error('JSME load failed'));
         };
         document.body.appendChild(s);
       }
@@ -35,7 +39,12 @@ const ensureJsmeReady = (() => {
       const timer = setInterval(() => {
         tries++;
         if (window.JSApplet && window.JSApplet.JSME) { clearInterval(timer); resolve(); }
-        if (tries > 100) { clearInterval(timer); reject(new Error("JSME init timeout - Check Internet Connection")); }
+        if (tries > 100) {
+          clearInterval(timer);
+          document.getElementById('jsme-script')?.remove();
+          promise = null;
+          reject(new Error('JSME init timeout'));
+        }
       }, 200);
     });
     return promise;
@@ -43,7 +52,7 @@ const ensureJsmeReady = (() => {
 })();
 
 // --- Component: JSME Editor ---
-function JSMEEditor({ id, onReady, onSmilesChange }) {
+function JSMEEditor({ id, onReady }) {
   const containerRef = useRef(null);
   useEffect(() => {
     let cancelled = false;
@@ -51,34 +60,14 @@ function JSMEEditor({ id, onReady, onSmilesChange }) {
       if (cancelled || !containerRef.current) return;
       const applet = new window.JSApplet.JSME(id, "100%", "100%", { options: "newlook,star" });
       onReady && onReady(applet);
-      try {
-        applet.setCallBack("AfterStructureModified", () => {
-          onSmilesChange && onSmilesChange(applet.smiles());
-        });
-      } catch (e) { console.warn("JSME Callback error", e); }
     }).catch(e => {
       console.error(e);
-      if (containerRef.current) containerRef.current.innerHTML = "<div class='flex items-center justify-center h-full text-red-400 p-4 text-center text-sm'>Could not load editor.<br>Check connection.</div>";
+      if (!cancelled && containerRef.current) containerRef.current.innerHTML = "<div class='flex items-center justify-center h-full text-red-400 p-4 text-center text-sm'>画布加载失败，请翻面自评或切换卡片后重试。</div>";
     });
     return () => { cancelled = true; if (containerRef.current) containerRef.current.innerHTML = ""; };
   }, [id]);
   return <div id={id} ref={containerRef} className="w-full h-full rounded-lg overflow-hidden bg-white" />;
 }
-
-// --- Helper: Data Generation ---
-const generateOptions = (correctCard, allCards, count = 3) => {
-  // 1. Prioritize Same Chapter
-  let candidates = allCards.filter(c => c.chapter === correctCard.chapter && c.id !== correctCard.id);
-  // 2. Fallback to others
-  if (candidates.length < count) {
-    const others = allCards.filter(c => c.chapter !== correctCard.chapter && c.id !== correctCard.id);
-    const shuffledOthers = others.sort(() => Math.random() - 0.5);
-    candidates = [...candidates, ...shuffledOthers];
-  }
-  // 3. Shuffle & Slice
-  const distractors = candidates.sort(() => Math.random() - 0.5).slice(0, count);
-  return [correctCard, ...distractors].sort(() => Math.random() - 0.5);
-};
 
 // --- Helper: Batch Generation ---
 const generateLearningBatch = (allCards, progress, orderMode = 'sequential', batchSize = 15) => {
@@ -88,12 +77,9 @@ const generateLearningBatch = (allCards, progress, orderMode = 'sequential', bat
   // 1. Classify
   allCards.forEach(card => {
     const p = progress[card.id];
-    const status = p?.status || 'learning';
+    if (learned(p)) return;
 
-    // Skip mastered
-    if (status === 'mastered') return;
-
-    const stage = p?.learningStage || 0;
+    const stage = p?.learningStage < 3 ? p.learningStage : 0;
     // Inject stage info
     const cardWithStage = { ...card, learningStage: stage, reviewTempStage: p?.reviewTempStage };
 
@@ -147,30 +133,15 @@ const generateLearningBatch = (allCards, progress, orderMode = 'sequential', bat
 const getEfficacyDescription = (card) => {
   const points = KEY_POINTS_DB[card.en] || KEY_POINTS_DB[card.cn];
   if (points) {
-    const clinical = points.find(p => p.startsWith("【临床】") || p.startsWith("【作用】"));
-    if (clinical) return clinical.replace(/【.*?】/, '').trim();
+    const clinical = points.find(p => p.includes('【临床】') || p.includes('【作用】'));
+    if (clinical) return clinical.replace(/^(【[^】]+】)+/, '').trim();
     const first = points[0];
     if (first && !first.startsWith("【结构】")) return first.replace(/【.*?】/, '').trim();
   }
-  return `${card.chapter.split(" ")[1]}药物`;
+  return card.chapter;
 };
 
-const generateEfficacyOptions = (correctCard, allCards, count = 4) => {
-  const correctDesc = getEfficacyDescription(correctCard);
-  const candidates = allCards.filter(c => {
-    if (c.id === correctCard.id) return false;
-    const desc = getEfficacyDescription(c);
-    return desc !== correctDesc && desc.length > 5;
-  });
-
-  const distractors = candidates.sort(() => Math.random() - 0.5).slice(0, count).map(c => getEfficacyDescription(c));
-  return [correctDesc, ...distractors].sort(() => Math.random() - 0.5);
-};
-
-
-
-// --- Component: Data Management Modal ---
-function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks, onToggleBreak, updates }) {
+function DataManagementModal({ isOpen, onClose, onImport, onUndo, onExport, enableBreaks, onToggleBreak, updates }) {
   if (!isOpen) return null;
   const installing = updates.phase === 'installing';
 
@@ -242,7 +213,7 @@ function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks
               </div>
               <div className="flex-1">
                 <h3 className="font-bold text-slate-800 mb-1">导入数据恢复</h3>
-                <p className="text-sm text-slate-500 mb-4">从备份文件恢复数据。<br /><span className="text-rose-500 font-bold">注意：当前进度将被覆盖！</span></p>
+                <p className="text-sm text-slate-500 mb-4">学习进度按卡片合并，保留较新的记录。导入的设置将替换对应选项。</p>
                 <label className="px-4 py-2 bg-amber-500 text-white text-sm font-bold rounded-lg hover:bg-amber-600 transition shadow-lg shadow-amber-200 flex items-center gap-2 w-fit cursor-pointer">
                   <Upload weight="fill" /> 选择文件导入
                   <input
@@ -252,6 +223,7 @@ function DataManagementModal({ isOpen, onClose, onImport, onExport, enableBreaks
                     className="hidden"
                   />
                 </label>
+                <button onClick={onUndo} className="text-sm mt-3 text-amber-900 underline">恢复上次导入前的数据</button>
               </div>
             </div>
           </div>
@@ -332,7 +304,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
           className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
           <h3 className="text-xl font-bold text-slate-800 mb-2">顺序学习</h3>
-          <p className="text-slate-500 text-sm mb-4">循序渐进的记忆流程：<br />辨识 → 熟悉 → 疗效 → 掌握</p>
+          <p className="text-slate-500 text-sm mb-4">循序渐进的记忆流程：<br />认药名 → 回忆 → 认结构</p>
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full w-fit">
@@ -350,9 +322,9 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
           className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
           <h3 className="text-xl font-bold text-slate-800 mb-2">深度复习</h3>
-          <p className="text-slate-500 text-sm mb-4">针对已掌握药物的强化复习<br />包含内部重学循环</p>
+          <p className="text-slate-500 text-sm mb-4">按记忆难度安排间隔<br />优先复习逾期药物</p>
           <div className="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full w-fit">
-            待复习: {stats.reviewCount}
+            今日到期 {stats.reviewCount} 张
           </div>
         </button>
 
@@ -416,7 +388,8 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
   // Keyboard shortcut for Next
   useEffect(() => {
     const handleKey = (e) => {
-      if (answered && (e.code === 'Space' || e.code === 'Enter')) {
+      if (!e.repeat && answered && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
         onNext();
       }
     };
@@ -435,10 +408,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
     setSelected(option);
     setAnswered(true);
 
-    const isCorrect = mode === 'identify-name'
-      ? option.id === card.id
-      : option.id === card.id;
-
+    const isCorrect = option.id === card.id;
     onAnswer(isCorrect);
   };
 
@@ -456,7 +426,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
 
       <div className="flex w-full gap-6 flex-col md:flex-row items-stretch">
         {/* Left: Feedback Panel - shows question before answering, details after */}
-        <div className="w-full md:w-1/2 bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 p-6 flex flex-col items-center min-h-[400px] justify-center">
+        <div className={`w-full md:w-1/2 bg-white rounded-3xl shadow-xl overflow-auto border border-slate-100 p-6 flex flex-col items-center ${answered ? 'h-[504px]' : 'min-h-[400px] justify-center'}`}>
           {/* Before answering: show the QUESTION, hide the ANSWER */}
           {!answered ? (
             <>
@@ -480,7 +450,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
           ) : (
             // After answering: show full details for hovered/correct card
             <>
-              <div className="w-full h-56 flex items-center justify-center p-4 bg-slate-50 rounded-2xl mb-4 relative">
+              <div className="w-full h-56 shrink-0 flex items-center justify-center p-4 bg-slate-50 rounded-2xl mb-4 relative">
                 <img src={getImagePath ? getImagePath(displayCard.image, imageRotation) : displayCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
                 {hoveredOption && hoveredOption.id !== card.id && (
                   <div className="absolute top-2 right-2 bg-rose-500 text-white text-xs px-2 py-1 rounded">干扰项</div>
@@ -490,7 +460,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
               <p className="text-slate-400 text-sm mb-4">{displayCard.en}</p>
               <div className="text-left w-full bg-slate-50 p-4 rounded-xl text-sm text-slate-600 overflow-y-auto max-h-32">
                 {getEfficacyDescription(displayCard)}
-                <div className="mt-2 text-xs text-slate-400">将鼠标悬停在选项上查看其他药物详情</div>
+                <div className="mt-2 text-xs text-slate-400 hidden md:block">将鼠标悬停在选项上查看其他药物详情</div>
               </div>
             </>
           )}
@@ -515,7 +485,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
                 <button
                   key={idx}
                   onClick={() => handleSelect(opt)}
-                  onMouseEnter={() => answered && setHoveredOption(opt)}
+                  onMouseEnter={() => answered && window.matchMedia('(hover: hover)').matches && setHoveredOption(opt)}
                   onMouseLeave={() => answered && setHoveredOption(null)}
                   className={`relative p-4 rounded-xl text-left transition-all border-2 flex flex-col items-center justify-center gap-2 cursor-pointer ${styleClass}`}
                 >
@@ -560,60 +530,20 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
 
 // --- Component: Learning Flow ---
 // --- Component: Learning Flow ---
-function LearningFlow({ cards: initialCards, onExit, updateProgress, initialReviewMode = false, getImagePath, realisticMode, enableBreaks = true, onFetchMore }) {
+function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updateProgress, initialReviewMode = false, getImagePath, realisticMode, enableBreaks = true, onFetchMore }) {
   const [cards, setCards] = useState(initialCards);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [currentCard, setCurrentCard] = useState(initialCards[0]);
-  // 初始化 tempStage 为第一张卡片的阶段，而不是 null
-  const [tempStage, setTempStage] = useState(() => {
-    const firstCard = initialCards[0];
-    if (!firstCard) return 0;
-    return firstCard.reviewTempStage ?? firstCard.learningStage ?? 0;
-  });
-  const [quizOptions, setQuizOptions] = useState(() => {
-    // 如果初始阶段是 0 或 2，需要预先生成选项
-    const firstCard = initialCards[0];
-    const stage = firstCard?.reviewTempStage ?? firstCard?.learningStage ?? 0;
-    if (stage === 0 || stage === 2) {
-      return generateOptions(firstCard, initialCards.concat(cardData), 3);
-    }
-    return [];
-  });
+  const currentCard = cards[currentIndex];
+  const tempStage = currentCard.reviewTempStage ?? currentCard.learningStage ?? 0;
+  // Generate a single question before it is visible. An effect would reshuffle
+  // the first paint under a user's tap, especially when resuming a lapse.
+  const quizOptions = useMemo(() => (tempStage === 'check' || tempStage === 1)
+    ? [] : generateOptions(currentCard, optionPool), [currentCard, optionPool, tempStage]);
+  const imageRotation = useMemo(() => realisticMode ? Math.floor(Math.random() * 4) * 90 : 0,
+    [currentIndex, realisticMode]);
   const [showInterimDetails, setShowInterimDetails] = useState(false);
   const [lastQuizResult, setLastQuizResult] = useState(null);
-  const [imageRotation, setImageRotation] = useState(() => {
-    if (realisticMode) {
-      const rotations = [0, 90, 180, 270];
-      return rotations[Math.floor(Math.random() * rotations.length)];
-    }
-    return 0;
-  });
-
-  // Generate new random rotation when card changes (for realistic mode)
-  useEffect(() => {
-    if (realisticMode) {
-      const rotations = [0, 90, 180, 270];
-      setImageRotation(rotations[Math.floor(Math.random() * rotations.length)]);
-    } else {
-      setImageRotation(0);
-    }
-  }, [currentIndex, realisticMode]);
-
-  useEffect(() => {
-    if (!cards[currentIndex]) return;
-    const card = cards[currentIndex];
-    setCurrentCard(card);
-    const stage = card.reviewTempStage ?? card.learningStage ?? 0;
-    setTempStage(stage);
-
-    if (stage === 0) {
-      // Stage 0: Identify Name
-      setQuizOptions(generateOptions(card, cards.concat(cardData), 3));
-    } else if (stage === 2) {
-      // Stage 2: Identify Structure (from Name)
-      setQuizOptions(generateOptions(card, cards.concat(cardData), 3));
-    }
-  }, [currentIndex, cards]);
+  const [rating, setRating] = useState(4);
 
   const handleNext = () => {
     if (currentIndex < cards.length - 1) {
@@ -653,83 +583,35 @@ function LearningFlow({ cards: initialCards, onExit, updateProgress, initialRevi
   };
 
   const handleDetailAction = (action) => {
-    // Action is now optional or derived from lastQuizResult
     setShowInterimDetails(false);
-    let nextStage = tempStage;
-    let nextReviewTemp = currentCard.reviewTempStage;
-    let isRelearning = false;
 
-    // Determine correctness and next stage
-    if (action === 'forgot' || !lastQuizResult) {
-      nextStage = 0;
-      if (initialReviewMode || nextReviewTemp != null) nextReviewTemp = 0;
-      isRelearning = true;
-    } else {
-      if (tempStage === 'check') {
-        if (lastQuizResult) {
-          // Check Passed -> Mastered directly
-          updateProgress(currentCard.id, { status: 'mastered', reviewTempStage: null });
-          handleNext();
-          return;
-        } else {
-          // Check Failed -> Enter Relearning Loop
-          nextStage = 0;
-          nextReviewTemp = 0;
-          isRelearning = true;
-        }
-      } else {
-        // Normal progression
-        nextStage = (typeof tempStage === 'number' ? tempStage : 0) + 1;
-        if (initialReviewMode || nextReviewTemp != null) nextReviewTemp = nextStage;
-      }
-    }
-
-    // Update Progress
-    if (nextStage >= 3) {
-      // Mastered!
-      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null });
+    const forgot = action === 'forgot' || !lastQuizResult;
+    if (tempStage === 'check' && !forgot) {
+      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null, quality: rating });
       handleNext();
-    } else {
-      // Not yet mastered -> Re-insert into queue
-      const updatedCard = { ...currentCard, learningStage: nextStage, reviewTempStage: nextReviewTemp };
-      updateProgress(currentCard.id, { learningStage: nextStage, reviewTempStage: nextReviewTemp });
-
-      // Re-insertion Logic
-      // Insert at currentIndex + 4 to +8 (random), or end of array
-      const offset = 4 + Math.floor(Math.random() * 5);
-      const insertIndex = Math.min(currentIndex + offset, cards.length);
-
-      const newCards = [...cards];
-      newCards.splice(insertIndex, 0, updatedCard);
-      setCards(newCards);
-
-      // 使用新数组长度判断是否应该继续
-      // 因为 setCards 是异步的，handleNext 会使用旧的 cards.length
-      // 所以我们直接在这里处理 next 逻辑
-      if (currentIndex < newCards.length - 1) {
-        setCurrentIndex(prev => prev + 1);
-      } else {
-        if (!enableBreaks && onFetchMore) {
-          const more = onFetchMore(newCards); // Use updated array
-          if (more && more.length > 0) {
-            setCards(prev => [...prev, ...more]); // This might conflict with previous setCards? 
-            // Better approach: merge updates
-            setCards([...newCards, ...more]);
-            setCurrentIndex(prev => prev + 1);
-          } else {
-            alert("暂无更多内容！");
-            onExit();
-          }
-        } else {
-          alert("🎉 本组学习完成！休息一下吧！");
-          onExit();
-        }
-      }
+      return;
     }
+    const nextStage = forgot ? 0 : tempStage + 1;
+    if (nextStage >= 3) {
+      updateProgress(currentCard.id, { status: 'mastered', learningStage: 3, reviewTempStage: null, quality: 4 });
+      handleNext();
+      return;
+    }
+    const nextReviewTemp = initialReviewMode ? nextStage : null;
+    const stage = { learningStage: nextStage, reviewTempStage: nextReviewTemp };
+    if (initialReviewMode) stage.status = 'mastered';
+    updateProgress(currentCard.id, forgot ? { ...stage, quality: 2 } : stage);
+    const queue = [...cards];
+    queue.splice(currentIndex + 4 + Math.floor(Math.random() * 5), 0, { ...currentCard, ...stage });
+    setCards(queue);
+    setCurrentIndex(currentIndex + 1);
   };
 
-  // 优先检查 showInterimDetails，确保详情页能在任何阶段显示
   if (showInterimDetails) {
+    const finalAnswer = tempStage === 'check' || tempStage === 2;
+    const preview = lastQuizResult && finalAnswer
+      ? recordAnswer(progress[currentCard.id], { quality: tempStage === 'check' ? rating : 4 }, Date.now())
+      : null;
     return (
       <div className="w-full h-full p-4 md:p-6 max-w-6xl mx-auto flex flex-col md:flex-row gap-6">
         <div className="flex-1 bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden flex flex-col">
@@ -753,8 +635,10 @@ function LearningFlow({ cards: initialCards, onExit, updateProgress, initialRevi
               <div className={`p-4 rounded-xl flex items-center gap-3 ${lastQuizResult ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                 {lastQuizResult ? <CheckCircle size={24} weight="fill" /> : <WarningCircle size={24} weight="fill" />}
                 <div>
-                  <p className="font-bold">{lastQuizResult ? "回答正确" : "回答错误"}</p>
-                  <p className="text-xs opacity-80">{lastQuizResult ? "点击「下一个」累积熟练度" : "熟练度已重置，请加强记忆"}</p>
+                  <p className="font-bold">{tempStage === 'check' ? '核对药名后确认复习' : lastQuizResult ? '回答正确' : '回答错误'}</p>
+                  {preview ? <ReviewInfo record={preview} /> : (
+                    <p className="text-xs opacity-80">{lastQuizResult ? '下一阶段将再次练习这张卡片' : '这张卡片将重新加入练习'}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -786,19 +670,22 @@ function LearningFlow({ cards: initialCards, onExit, updateProgress, initialRevi
             <img src={getImagePath ? getImagePath(currentCard.image, imageRotation) : currentCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-6">这个药物熟悉吗？</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <p className="mb-4 text-sm text-slate-500">先回忆药名，再按回忆难度选择。</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
             <button
-              onClick={() => { setLastQuizResult(false); setTempStage(0); setQuizOptions(generateOptions(currentCard, cards.concat(cardData), 3)); updateProgress(currentCard.id, { reviewTempStage: 0 }); }}
-              className="py-3 rounded-xl bg-rose-100 text-rose-600 font-bold hover:bg-rose-200"
-            >
-              不熟悉
-            </button>
-            <button
-              onClick={() => { setLastQuizResult(true); setShowInterimDetails(true); }}
-              className="py-3 rounded-xl bg-emerald-100 text-emerald-600 font-bold hover:bg-emerald-200"
-            >
-              熟悉
-            </button>
+              onClick={() => {
+                setLastQuizResult(false);
+                setCards(prev => prev.map((card, i) => i === currentIndex ? { ...card, reviewTempStage: 0 } : card));
+                updateProgress(currentCard.id, { status: 'mastered', reviewTempStage: 0, quality: 2 });
+              }}
+              className="py-3 rounded-xl bg-rose-100 text-rose-700 font-bold"
+            >忘记了</button>
+            {['困难', '熟悉', '轻松'].map((label, i) => (
+              <button key={label} className="py-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100"
+                onClick={() => { setRating(i + 3); setLastQuizResult(true); setShowInterimDetails(true); }}>
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -869,7 +756,7 @@ function LearningFlow({ cards: initialCards, onExit, updateProgress, initialRevi
     <QuizView
       card={currentCard}
       mode="identify-name"
-      options={quizOptions.length > 0 ? quizOptions : generateOptions(currentCard, cards.concat(cardData), 3)}
+      options={quizOptions.length > 0 ? quizOptions : generateOptions(currentCard, optionPool, 3)}
       onAnswer={onQuizAnswer}
       onNext={handleManualNext}
       progress={0}
@@ -887,39 +774,15 @@ function ModeSetupView({
   disabledDrugs,
   onStart,
   onExit,
-  stats,
-  progress // Added progress prop
+  progress, now
 }) {
-  const [selectedChapters, setSelectedChapters] = useState([]);
+  const [selectedChapters, setSelectedChapters] = useState(mode === 'review' ? chapters : []);
   const [isRandom, setIsRandom] = useState(false);
   const [onlyMaster, setOnlyMaster] = useState(false);
 
-  const availableCount = useMemo(() => {
-    let selectedCards = allCards.filter(c => selectedChapters.includes(c.chapter));
-
-    // Applying Master Filter
-    if (onlyMaster) {
-      selectedCards = selectedCards.filter(c => c.type === 'master');
-    }
-
-    if (mode === 'learning') {
-      return selectedCards.filter(c => {
-        const p = progress[c.id] || Object.values(progress).find(v => v.en === c.en);
-        return !p || p.status !== 'mastered';
-      }).length;
-    } else {
-      // Review mode: Mastered cards
-      return selectedCards.filter(c => {
-        const p = progress[c.id];
-        // Fallback check if ID changed but en matches
-        if (p?.status === 'mastered') return true;
-
-        // Search by English name in progress values if ID lookup fails
-        const legacyProgress = Object.values(progress).find(v => v.en === c.en);
-        return legacyProgress?.status === 'mastered';
-      }).length;
-    }
-  }, [allCards, mode, selectedChapters, progress]);
+  const [includeFuture, setIncludeFuture] = useState(false);
+  const availableCount = selectCards(allCards, progress, disabledDrugs, mode, now, includeFuture)
+    .filter(c => selectedChapters.includes(c.chapter) && (!onlyMaster || c.type === 'master')).length;
 
   const toggleChapter = (chapter) => {
     setSelectedChapters(prev =>
@@ -934,7 +797,7 @@ function ModeSetupView({
 
   const handleStart = () => {
     if (selectedChapters.length === 0) return;
-    onStart(selectedChapters, isRandom ? 'random' : 'sequential', onlyMaster);
+    onStart(selectedChapters, isRandom ? 'random' : 'sequential', onlyMaster, includeFuture);
   };
 
   const config = {
@@ -948,7 +811,7 @@ function ModeSetupView({
     },
     review: {
       title: '深度复习',
-      subtitle: '对已掌握的药物进行强化复习',
+      subtitle: '按 SM-2 间隔复习，包含此前逾期的卡片',
       color: 'from-purple-500 to-indigo-600',
       icon: <Brain size={28} weight="fill" />,
       btnText: '开始复习',
@@ -998,8 +861,14 @@ function ModeSetupView({
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
-            <div className="flex items-center gap-4">
+          {mode === 'review' && (
+            <label className="flex items-center gap-2 text-sm text-purple-800">
+              <input type="checkbox" checked={includeFuture} onChange={e => setIncludeFuture(e.target.checked)} />
+              同时练习未到期卡片（提前答对不会延长间隔）
+            </label>
+          )}
+          <div className="p-4 bg-slate-50 rounded-2xl">
+            <div className="flex items-center flex-wrap gap-4">
               <div className="text-sm">
                 <span className="text-slate-500">待处理药物: </span>
                 <span className="font-bold text-indigo-600">{availableCount}</span>
@@ -1050,24 +919,19 @@ function ModeSetupView({
 // --- Component: Catalog View (分章节目录) ---
 
 // --- Component: Exam Mode Setup (模拟考试配置) ---
-function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit }) {
+function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, storageKey }) {
   const [selectedChapters, setSelectedChapters] = useState([]);
   const [nameQuestionCount, setNameQuestionCount] = useState(10);
   const [structureQuestionCount, setStructureQuestionCount] = useState(5);
   const [useRealisticMode, setUseRealisticMode] = useState(true);
   const [onlyMaster, setOnlyMaster] = useState(false);
 
-  // 计算可用药物数量
-  const availableStats = useMemo(() => {
-    const filtered = allCards.filter(c =>
-      (selectedChapters.length === 0 || selectedChapters.includes(c.chapter)) &&
-      !disabledDrugs.includes(c.id) &&
-      (onlyMaster ? c.type === 'master' : true)
-    );
-    const allCount = filtered.length;
-    const masterCount = filtered.filter(c => c.type === 'master').length;
-    return { allCount, masterCount };
-  }, [allCards, selectedChapters, disabledDrugs]);
+  const [draft] = useState(() => {
+    try { return readExam(localStorage.getItem(storageKey), allCards, disabledDrugs); }
+    catch { return null; }
+  });
+  const pool = examPool(allCards, disabledDrugs, selectedChapters, onlyMaster);
+  const availableStats = { allCount: pool.length, masterCount: pool.filter(c => c.type === 'master').length };
 
   const toggleChapter = (chapter) => {
     setSelectedChapters(prev =>
@@ -1081,18 +945,13 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit }
   const deselectAll = () => setSelectedChapters([]);
 
   const canStart = selectedChapters.length > 0 &&
-    availableStats.allCount >= nameQuestionCount &&
+    availableStats.allCount >= nameQuestionCount + structureQuestionCount &&
     availableStats.masterCount >= structureQuestionCount;
 
   const handleStart = () => {
     if (!canStart) return;
-    onStartExam({
-      selectedChapters,
-      nameQuestionCount,
-      structureQuestionCount,
-      useRealisticMode,
-      onlyMaster
-    });
+    if (draft && !window.confirm('新考试将替换上次未完成的试卷，继续吗？')) return;
+    onStartExam(createExam(pool, { nameQuestionCount, structureQuestionCount, useRealisticMode }));
   };
 
   return (
@@ -1139,6 +998,11 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit }
             </div>
           </div>
 
+          {draft && (
+            <button className="w-full rounded-xl bg-indigo-50 text-indigo-800 font-bold p-3" onClick={() => onStartExam(draft)}>
+              继续上次考试 · 第 {(draft.part === 'structure' ? draft.name.length : 0) + draft.index + 1} 题
+            </button>
+          )}
           {/* 题目设置 */}
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-50 rounded-xl p-4">
@@ -1180,6 +1044,9 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit }
             </div>
           </div>
 
+          {selectedChapters.length > 0 && !canStart && (
+            <p role="status" className="text-sm text-rose-700">两部分不重复出题。请减少题量或增加章节，确保有足够的掌握药。</p>
+          )}
           {/* Master Only Toggle */}
           <label className="flex items-center gap-3 p-4 bg-indigo-50 rounded-xl cursor-pointer border border-indigo-100">
             <input
@@ -1233,41 +1100,29 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit }
 }
 
 // --- Component: Exam Test View (模拟考试执行) ---
-function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExit }) {
-  const { selectedChapters, nameQuestionCount, structureQuestionCount, useRealisticMode, onlyMaster } = config;
-
-  // 生成题目
-  const { nameQuestions, structureQuestions } = useMemo(() => {
-    let pool = allCards.filter(c => selectedChapters.includes(c.chapter));
-
-    if (onlyMaster) {
-      pool = pool.filter(c => c.type === 'master');
-    }
-
-    // 随机打乱
-    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
-
-    // 写药名题：所有药物
-    const namePool = shuffle(pool);
-    const nameQs = namePool.slice(0, nameQuestionCount).map(card => ({
-      ...card,
-      rotation: useRealisticMode ? getRandomRotation() : 0
-    }));
-
-    // 写结构题：仅掌握药
-    const structurePool = shuffle(pool.filter(c => c.type === 'master'));
-    const structureQs = structurePool.slice(0, structureQuestionCount);
-
-    return { nameQuestions: nameQs, structureQuestions: structureQs };
-  }, [allCards, selectedChapters, nameQuestionCount, structureQuestionCount, useRealisticMode, getRandomRotation]);
-
-  const [currentPart, setCurrentPart] = useState('name'); // 'name', 'structure', 'result'
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [userAnswers, setUserAnswers] = useState({
-    name: Array(nameQuestionCount).fill(''),
-    structure: Array(structureQuestionCount).fill(false) // 是否已完成
-  });
+function ExamTestView({ allCards, config, getImagePath, storageKey, onExit }) {
+  // The draft owns the question IDs and rotations. Re-renders never redraw the paper.
+  const { useRealisticMode } = config;
+  const cards = new Map(allCards.map(c => [c.id, c]));
+  const nameQuestions = config.name.map(({ id, rotation }) => ({ ...cards.get(id), rotation }));
+  const structureQuestions = config.structure.map(id => cards.get(id));
+  const nameQuestionCount = nameQuestions.length;
+  const structureQuestionCount = structureQuestions.length;
+  const [currentPart, setCurrentPart] = useState(config.part);
+  const [currentIndex, setCurrentIndex] = useState(config.index);
+  const [userAnswers, setUserAnswers] = useState(config.answers);
   const [showAnswer, setShowAnswer] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (currentPart === 'result') localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, JSON.stringify({
+        ...config, part: currentPart, index: currentIndex, answers: userAnswers,
+      }));
+      setSaveFailed(false);
+    } catch { setSaveFailed(true); }
+  }, [config, currentPart, currentIndex, userAnswers, storageKey]);
 
   const currentQuestions = currentPart === 'name' ? nameQuestions : structureQuestions;
   const currentQuestion = currentQuestions[currentIndex];
@@ -1295,8 +1150,8 @@ function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExi
       if (currentIndex < structureQuestions.length - 1) {
         setCurrentIndex(prev => prev + 1);
       } else {
-        // 进入结果页
-        setCurrentPart('result');
+        const left = userAnswers.name.filter(a => !a.trim()).length + userAnswers.structure.filter(a => !a).length;
+        if (!left || window.confirm(`还有 ${left} 道题未作答或未标记完成，确定交卷吗？`)) setCurrentPart('result');
       }
     }
   };
@@ -1327,7 +1182,7 @@ function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExi
             <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white text-center">
               <CheckCircle size={48} weight="fill" className="mx-auto mb-2" />
               <h2 className="text-2xl font-bold">考试完成</h2>
-              <p className="text-white/80">共 {totalQuestions} 道题，请对照答案自评</p>
+              <p className="text-white/80">药名答对 {nameQuestions.filter((q, i) => gradeName(userAnswers.name[i], q.cn)).length} / {nameQuestionCount} · 结构题请对照自评</p>
             </div>
 
             <div className="p-6 space-y-8">
@@ -1343,13 +1198,13 @@ function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExi
                       <span className="text-sm text-slate-400 w-6">{idx + 1}.</span>
                       <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center border border-slate-200 flex-shrink-0">
                         <img
-                          src={useRealisticMode ? getImagePath(q.image, q.rotation) : q.image}
+                          src={useRealisticMode ? getImagePath(q.image, q.rotation, true) : q.image}
                           alt=""
                           className="max-w-full max-h-full object-contain"
                         />
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-slate-400 mb-1">你的答案:</div>
+                        <div className="text-xs text-slate-400 mb-1">你的答案 · {gradeName(userAnswers.name[idx], q.cn) ? '正确' : userAnswers.name[idx].trim() ? '不匹配' : '未作答'}</div>
                         <div className={`font-medium ${!userAnswers.name[idx] ? 'text-slate-300 italic' : 'text-slate-700'}`}>
                           {userAnswers.name[idx] || '(未作答)'}
                         </div>
@@ -1409,7 +1264,9 @@ function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExi
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-md shadow-sm p-4 sticky top-0 z-50">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <button onClick={onExit} className="text-slate-500 hover:text-slate-700 transition">
+          <button aria-label="退出考试" onClick={() => {
+            if (!saveFailed || window.confirm('草稿未保存，确定退出？')) onExit();
+          }} className="text-slate-500 hover:text-slate-700 transition">
             <CaretLeft size={24} weight="bold" />
           </button>
           <div className="text-center">
@@ -1418,6 +1275,7 @@ function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExi
             </div>
             <div className="font-bold text-slate-800">
               {overallIndex + 1} / {totalQuestions}
+              {saveFailed && <span role="alert" className="text-red-600"> 草稿保存失败</span>}
             </div>
           </div>
           <div className="w-6"></div>
@@ -1447,7 +1305,7 @@ function ExamTestView({ allCards, config, getImagePath, getRandomRotation, onExi
 
               <div className="bg-slate-50 rounded-2xl p-6 mb-6 flex items-center justify-center min-h-[250px]">
                 <img
-                  src={useRealisticMode ? getImagePath(currentQuestion.image, currentQuestion.rotation) : currentQuestion.image}
+                  src={useRealisticMode ? getImagePath(currentQuestion.image, currentQuestion.rotation, true) : currentQuestion.image}
                   alt="Drug Structure"
                   className="max-w-full max-h-[220px] object-contain"
                 />
@@ -1587,7 +1445,9 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
     const p = progress[cardId];
     if (disabledDrugs.includes(cardId)) return { label: '已禁用', color: 'bg-slate-200 text-slate-400' };
     if (!p) return { label: '未学习', color: 'bg-slate-100 text-slate-500' };
-    if (p.status === 'mastered') return { label: '已掌握', color: 'bg-emerald-100 text-emerald-600' };
+    if (due(p, Date.now())) return { label: '待复习', color: 'bg-purple-100 text-purple-700' };
+    if (learned(p)) return { label: '已掌握', color: 'bg-emerald-100 text-emerald-600' };
+    if (p.status === 'unknown') return { label: '待重学', color: 'bg-rose-50 text-rose-700' };
     if (p.learningStage > 0) return { label: '学习中', color: 'bg-blue-100 text-blue-600' };
     return { label: '未学习', color: 'bg-slate-100 text-slate-500' };
   };
@@ -1765,7 +1625,10 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
               <div>
                 <h2 className="text-2xl font-bold text-slate-800">{selectedCard.cn}</h2>
                 <p className="text-slate-400 font-mono text-sm mt-1">{selectedCard.en}</p>
-                <div className="flex items-center gap-2 mt-3">
+                {progress[selectedCard.id]?.nextReviewAt && (
+                  <ReviewInfo record={progress[selectedCard.id]} />
+                )}
+                <div className="flex flex-wrap items-center gap-2 mt-3">
                   <span className="text-xs px-2 py-1 rounded-full bg-slate-200 text-slate-600">{selectedCard.chapter.split(' ')[0]}</span>
                   <span className={`text-xs px-2 py-1 rounded-full ${selectedCard.type === 'master' ? 'bg-amber-100 text-amber-700' : 'bg-sky-100 text-sky-700'}`}>
                     {selectedCard.type === 'master' ? '默写模式' : '识图模式'}
@@ -1819,45 +1682,59 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
 }
 
 // --- Component: Main App ---
+const everyCard = [...cardData, ...nonMedData];
+
+function ReviewInfo({ record }) {
+  return <p className="text-sm text-purple-800 mt-2">
+    下次复习 {new Date(record.nextReviewAt).toLocaleDateString('zh-CN')} · 难度{difficulty(record)} · 连续答对 {record.correctStreak} 次
+  </p>;
+}
+
+function useStored(key, fallback, reportFailure, transform = value => value) {
+  const [value, setValue] = useState(() => transform(readStored(key, fallback)));
+  useEffect(() => {
+    try {
+      saveStored(localStorage, key, typeof value === 'string' ? value : JSON.stringify(value));
+    } catch { reportFailure(true); }
+  }, [key, value, reportFailure]);
+  return [value, setValue];
+}
+
 function App() {
-  // Major State
-  const [currentMajor, setCurrentMajor] = useState(() => {
-    try {
-      const saved = localStorage.getItem('drug_cards_major');
-      return saved || 'med';
-    } catch (e) { return 'med'; }
-  });
-
+  const [storageError, setStorageError] = useState(false);
+  const [currentMajor, setCurrentMajor] = useStored('drug_cards_major', 'med', setStorageError);
+  const [realisticMode, setRealisticMode] = useStored('drug_cards_realistic', false, setStorageError);
+  const [enableBreaks, setEnableBreaks] = useStored('enable_breaks', true, setStorageError);
+  const [disabledDrugs, setDisabledDrugs] = useStored('drug_cards_disabled', [], setStorageError);
+  const [progress, setProgress] = useStored('drug_cards_progress', {}, setStorageError, data => migrate(data, Date.now(), everyCard));
   useEffect(() => {
-    localStorage.setItem('drug_cards_major', currentMajor);
-  }, [currentMajor]);
-
-  // Realistic Mode State (拟真考试模式)
-  const [realisticMode, setRealisticMode] = useState(() => {
-    try {
-      return localStorage.getItem('drug_cards_realistic') === 'true';
-    } catch (e) { return false; }
-  });
-
+    const onStorage = e => {
+      if (e.key !== 'drug_cards_progress' || !e.newValue) return;
+      const incoming = migrate(readStored(e.key, {}), Date.now(), everyCard);
+      setProgress(prev => {
+        const merged = mergeProgress(prev, incoming);
+        return Object.keys(merged).every(id => merged[id] === prev[id]) ? prev : merged;
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [setProgress]);
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    localStorage.setItem('drug_cards_realistic', realisticMode.toString());
-  }, [realisticMode]);
-
-  // Enable Breaks State
-  const [enableBreaks, setEnableBreaks] = useState(() => {
-    try {
-      const saved = localStorage.getItem('enable_breaks');
-      return saved !== null ? JSON.parse(saved) : true;
-    } catch (e) { return true; }
-  });
-
-  useEffect(() => {
-    localStorage.setItem('enable_breaks', JSON.stringify(enableBreaks));
-  }, [enableBreaks]);
+    const refresh = () => setNow(Date.now());
+    const timer = setTimeout(refresh, Math.max(1, startOfDay(now, 1) - Date.now()));
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [now]);
 
   // Helper: Get image path based on realistic mode (with random rotation suffix)
-  const getImagePath = useCallback((imagePath, rotation = null) => {
-    if (realisticMode && imagePath) {
+  const getImagePath = useCallback((imagePath, rotation = null, mono = realisticMode) => {
+    if (mono && imagePath) {
       // 处理药化专业图片目录
       if (imagePath.includes('/assets/images/')) {
         let monoPath = imagePath.replace('/assets/images/', '/assets/images_mono/');
@@ -1886,12 +1763,6 @@ function App() {
     return imagePath;
   }, [realisticMode]);
 
-  // Helper: Get random rotation angle for realistic mode (0, 90, 180, 270)
-  const getRandomRotation = useCallback(() => {
-    const rotations = [0, 90, 180, 270];
-    return rotations[Math.floor(Math.random() * rotations.length)];
-  }, []);
-
   // Data State
   const allCards = useMemo(() => {
     return currentMajor === 'med' ? cardData : nonMedData;
@@ -1919,7 +1790,6 @@ function App() {
   const [showKeyPoints, setShowKeyPoints] = useState(false);
 
   // Editor/Verification State
-  const [userSmiles, setUserSmiles] = useState("");
   const [verificationResult, setVerificationResult] = useState(null);
   const jsmeRef = useRef(null);
   const showTimerRef = useRef(null);
@@ -1927,46 +1797,25 @@ function App() {
   // Data Management State
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
-  // Progress Persistence
-  const [progress, setProgress] = useState(() => {
-    try {
-      const saved = localStorage.getItem('drug_cards_progress');
-      return saved ? JSON.parse(saved) : {};
-    } catch (e) { return {}; }
-  });
-
-  useEffect(() => {
-    localStorage.setItem('drug_cards_progress', JSON.stringify(progress));
-  }, [progress]);
-
-  // Data Migration: Heal old IDs from earlier versions (e.g. non-medical chapter prefix changes)
-  useEffect(() => {
-    if (Object.keys(progress).length === 0 || allCards.length === 0) return;
-
-    let hasChanges = false;
-    const newProgress = { ...progress };
-
-    allCards.forEach(card => {
-      // If current card ID has no progress, attempt to recover by English name
-      if (!newProgress[card.id]) {
-        // Look for any existing key that ends with the same English name
-        const oldId = Object.keys(newProgress).find(id => id.endsWith(`-${card.en}`));
-        if (oldId) {
-          newProgress[card.id] = { ...newProgress[oldId] };
-          hasChanges = true;
-        }
-      }
-    });
-
-    if (hasChanges) {
-      setProgress(newProgress);
-    }
-  }, [allCards]);
-
+  const gradeToken = useRef(0);
+  const nextTimer = useRef(null);
+  const gradeTimer = useRef(null);
+  const cancelPending = useCallback(() => {
+    gradeToken.current++;
+    clearTimeout(nextTimer.current);
+    clearTimeout(gradeTimer.current);
+    clearTimeout(showTimerRef.current);
+  }, []);
+  const updateProgress = useCallback((id, updates) => {
+    const time = Date.now();
+    setProgress(prev => ({ ...prev, [id]: recordAnswer(prev[id], updates, time) }));
+    setNow(time);
+  }, [setProgress]);
 
   const resetCardState = useCallback(() => {
+    cancelPending();
+    setIsTransitioning(false);
     setIsFlipped(false);
-    setUserSmiles("");
     setVerificationResult(null);
     setShowKeyPoints(false);
     setShowEditor(false);
@@ -1976,21 +1825,19 @@ function App() {
     if (currentView === 'card') {
       showTimerRef.current = setTimeout(() => setShowEditor(true), 100);
     }
-  }, [currentView]);
+  }, [currentView, cancelPending]);
 
-  // Shuffle Logic
+  // Freeze a classic round until its filters change. Grading must not reshuffle the deck.
   useEffect(() => {
-    let cards = allCards;
+    if (currentView !== 'card') return;
+    let cards = allCards.filter(c => !disabledDrugs.includes(c.id));
     if (selectedChapter !== "all") {
       cards = cards.filter(c => c.chapter === selectedChapter);
     }
     if (studyMode !== "mix") {
       cards = cards.filter(c => c.type === studyMode);
     }
-    if (reviewWeakness) {
-      const weakCards = cards.filter(c => progress[c.id] === 'unknown');
-      cards = weakCards.length > 0 ? weakCards : [];
-    }
+    if (reviewWeakness) cards = cards.filter(c => progress[c.id]?.status === 'unknown');
 
     if (cards.length > 0) {
       const shuffled = [...cards].sort(() => Math.random() - 0.5);
@@ -2000,21 +1847,25 @@ function App() {
     } else {
       setFilteredCards([]);
     }
-  }, [allCards, selectedChapter, studyMode, reviewWeakness, progress, resetCardState]);
+    return cancelPending;
+  }, [allCards, selectedChapter, studyMode, reviewWeakness, disabledDrugs, currentView, resetCardState, cancelPending]);
 
   const currentCard = filteredCards[currentIndex];
 
   const handleNext = useCallback(() => {
     if (!filteredCards.length) return;
+    cancelPending();
     setIsTransitioning(true);
-    // ...
-    // Note: This handleNext is specifically for "Card Mode" (Classic)
-    // We should ensure we don't mix logic.
-    setTimeout(() => {
+    nextTimer.current = setTimeout(() => {
       if (currentIndex < filteredCards.length - 1) {
         setCurrentIndex(prev => prev + 1);
         resetCardState();
       } else {
+        if (reviewWeakness) {
+          setCurrentView('home');
+          setIsTransitioning(false);
+          return;
+        }
         alert("🎉 本轮复习完成！卡片将重新洗牌。");
         setFilteredCards(prev => [...prev].sort(() => Math.random() - 0.5));
         setCurrentIndex(0);
@@ -2022,55 +1873,25 @@ function App() {
       }
       setIsTransitioning(false);
     }, 300);
-  }, [filteredCards.length, currentIndex, resetCardState]);
+  }, [filteredCards.length, currentIndex, resetCardState, cancelPending, reviewWeakness]);
 
   const markResult = useCallback((status) => {
-    if (!currentCard) return;
-    // Classic mode update: simple unknown/known
-    updateProgress(currentCard.id, { status });
+    if (currentView !== 'card' || !currentCard || isTransitioning) return;
+    const correct = status === 'known';
+    updateProgress(currentCard.id, {
+      status: correct ? 'mastered' : 'unknown', learningStage: correct ? 3 : 0,
+      reviewTempStage: null, quality: correct ? 4 : 2,
+    });
     handleNext();
-  }, [currentCard, handleNext]);
+  }, [currentView, currentCard, handleNext, isTransitioning, updateProgress]);
 
-  // Unified Progress Updater
-  const updateProgress = (id, updates) => {
-    setProgress(prev => ({
-      ...prev,
-      [id]: {
-        ...(prev[id] || {}), // preserve existing
-        ...updates,
-        lastReviewed: Date.now()
-      }
-    }));
+  const optionPool = useMemo(() => allCards.filter(c => !disabledDrugs.includes(c.id)), [allCards, disabledDrugs]);
+  const stats = {
+    learningCount: selectCards(allCards, progress, disabledDrugs, 'learning', now).length,
+    reviewCount: selectCards(allCards, progress, disabledDrugs, 'review', now).length,
   };
 
-  // Stats Calculation
-  const stats = useMemo(() => {
-    let learningCount = 0;
-    let reviewCount = 0;
-    allCards.forEach(c => {
-      const p = progress[c.id] || {};
-      const status = p.status || 'unknown';
-      // "Learning" pool: Not mastered
-      if (status !== 'mastered') learningCount++;
-      // "Review" pool: Mastered
-      if (status === 'mastered') reviewCount++;
-    });
-    return { learningCount, reviewCount };
-  }, [allCards, progress]);
-
-  // Disabled Drugs State (Toggle Feature)
-  const [disabledDrugs, setDisabledDrugs] = useState(() => {
-    try {
-      const saved = localStorage.getItem('drug_cards_disabled');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) { return []; }
-  });
-
-  useEffect(() => {
-    localStorage.setItem('drug_cards_disabled', JSON.stringify(disabledDrugs));
-  }, [disabledDrugs]);
-
-  const updates = useUpdates([progress, disabledDrugs, currentMajor, realisticMode, enableBreaks]);
+  const updates = useUpdates([progress, disabledDrugs, currentMajor, realisticMode, enableBreaks], storageError);
 
   const toggleDrug = (id) => {
     setDisabledDrugs(prev => {
@@ -2126,65 +1947,53 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
-  const handleImportData = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const json = JSON.parse(event.target.result);
-        if (!json.data) throw new Error("无效的备份文件格式");
-
-        // Generate confirmation message based on content
-        const hasProgress = !!json.data.progress;
-        const hasSettings = !!json.data.disabledDrugs || !!json.data.preferences;
-
-        let msg = "确定要导入该文件吗？\n";
-        if (hasProgress) msg += "⚠️ 注意：当前【学习进度】将被覆盖！\n";
-        if (hasSettings) msg += "⚠️ 注意：当前【偏好设置/禁用列表】将被覆盖！\n";
-        msg += "此操作不可撤销！";
-
-        // Confirm before overwrite
-        if (window.confirm(msg)) {
-          if (json.data.disabledDrugs && Array.isArray(json.data.disabledDrugs)) {
-            setDisabledDrugs(json.data.disabledDrugs);
-          }
-          if (json.data.progress && typeof json.data.progress === 'object') {
-            setProgress(json.data.progress);
-          }
-          // Optional: Restore preferences
-          if (json.data.preferences) {
-            if (typeof json.data.preferences.autoUpdate === 'boolean') updates.changeEnabled(json.data.preferences.autoUpdate);
-            if (json.data.preferences.currentMajor) setCurrentMajor(json.data.preferences.currentMajor);
-            if (json.data.preferences.realisticMode !== undefined) setRealisticMode(json.data.preferences.realisticMode);
-            if (json.data.preferences.enableBreaks !== undefined) setEnableBreaks(json.data.preferences.enableBreaks);
-          }
-
-          let successMsg = "✅ 数据恢复成功！\n";
-          if (hasProgress) successMsg += "- 学习进度已更新\n";
-          if (hasSettings) successMsg += "- 偏好设置已更新";
-          alert(successMsg);
-          setShowSettingsModal(false);
-        }
-      } catch (err) {
-        console.error(err);
-        alert("❌ 导入失败：文件格式错误或已损坏");
+  const importData = (data, undo = false) => {
+    try {
+      validateImport(data);
+      const msg = undo ? '恢复导入前的学习进度和设置？' : '合并进度并保留较新的记录，备份中的设置将覆盖对应选项。确定导入？';
+      if (!window.confirm(msg)) return;
+      if (data.progress) {
+        const incoming = migrate(data.progress, Date.now(), everyCard);
+        data.progress = undo ? incoming : mergeProgress(progress, incoming);
       }
-    };
-    reader.readAsText(file);
-    // Reset input
-    e.target.value = null;
+      applyImport(localStorage, data);
+      if (data.progress) setProgress(data.progress);
+      if (data.disabledDrugs) setDisabledDrugs(data.disabledDrugs);
+      const prefs = data.preferences ?? {};
+      if (prefs.currentMajor) setCurrentMajor(prefs.currentMajor);
+      if ('enableBreaks' in prefs) setEnableBreaks(prefs.enableBreaks);
+      if ('realisticMode' in prefs) setRealisticMode(prefs.realisticMode);
+      if ('autoUpdate' in prefs) updates.changeEnabled(prefs.autoUpdate);
+      setShowSettingsModal(false);
+      alert('数据已恢复。');
+    } catch { alert('数据无效或无法保存备份，导入已停止。'); }
+  };
+
+  const handleImportData = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { importData(JSON.parse(await file.text()).data); }
+    catch { alert('无法读取备份文件。'); }
+  };
+
+  const undoImport = () => {
+    try {
+      const saved = beforeImport(localStorage);
+      if (saved) importData(saved, true);
+      else alert('暂无导入前的备份。');
+    } catch { alert('无法读取导入前的备份。'); }
   };
 
   // Session Configuration for Continuous Learning
   const [sessionConfig, setSessionConfig] = useState(null);
 
   // View Switching Logic which prepares cards
-  const enterMode = (mode, orderMode = 'sequential', chapterInput = 'all', onlyMaster = false) => {
+  const enterMode = (mode, orderMode = 'sequential', chapterInput = 'all', onlyMaster = false, includeFuture = false) => {
     // Save Config for Continuous Fetching
     const chaptersToUse = Array.isArray(chapterInput) ? chapterInput : [chapterInput];
     setSessionConfig({ mode, orderMode, chapters: chaptersToUse, onlyMaster });
+    setCurrentIndex(0);
 
     let cards = [];
 
@@ -2207,29 +2016,13 @@ function App() {
     if (mode === 'learning') {
       cards = generateLearningBatch(baseCards, progress, orderMode, 15);
     } else if (mode === 'review') {
-      // Filter: Mastered
-      cards = baseCards.filter(c => progress[c.id]?.status === 'mastered');
-      // Inject review temp stage (if exists)
-      cards = cards.map(c => ({
-        ...c,
-        learningStage: 3,
-        reviewTempStage: (progress[c.id]?.reviewTempStage)
-      }));
-
-      // Sort: Prioritize those with reviewTempStage (in-progress re-learning)
-      cards.sort((a, b) => {
-        const aHas = a.reviewTempStage != null;
-        const bHas = b.reviewTempStage != null;
-        if (aHas && !bHas) return -1;
-        if (!aHas && bHas) return 1;
-        return Math.random() - 0.5;
-      });
-
-      // For normal review items, set tempStage to 'check' (special stage for Deep Review init)
-      cards = cards.map(c => c.reviewTempStage == null ? { ...c, reviewTempStage: 'check' } : c);
-
+      cards = selectCards(baseCards, progress, disabledDrugs, 'review', Date.now(), includeFuture)
+        .sort((a, b) => Number(progress[b.id].reviewTempStage != null) - Number(progress[a.id].reviewTempStage != null)
+          || progress[a.id].nextReviewAt - progress[b.id].nextReviewAt)
+        .map(c => ({ ...c, learningStage: 3, reviewTempStage: progress[c.id].reviewTempStage ?? 'check' }));
     } else if (mode === 'card') {
-      // Classic Mode handled by separate effect
+      setSelectedChapter('all');
+      setReviewWeakness(false);
     } else if (mode === 'exam' || mode === 'learning-setup' || mode === 'review-setup') {
       setCurrentView(mode);
       return;
@@ -2269,7 +2062,8 @@ function App() {
       console.log("Fetching more cards for continuous learning...");
       // Note: generateLearningBatch picks up 'active' (learning status) and 'new' (stage 0) cards.
       // It filters out 'mastered'.
-      return generateLearningBatch(baseCards, progress, sessionConfig.orderMode, 15);
+      const seen = new Set(currentCards.map(c => c.id));
+      return generateLearningBatch(baseCards.filter(c => !seen.has(c.id)), progress, sessionConfig.orderMode, 15);
     }
 
     return [];
@@ -2277,7 +2071,10 @@ function App() {
 
   // Keyboard Shortcuts
   useEffect(() => {
+    if (currentView !== 'card' || isTransitioning || verificationResult) return;
     const handleKeyDown = (e) => {
+      if (e.repeat || e.target.closest?.('select, [contenteditable]')) return;
+      if (e.code === 'Space' && e.target.closest?.('button')) return;
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -2290,218 +2087,26 @@ function App() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFlipped, markResult]);
+  }, [isFlipped, markResult, currentView, isTransitioning, verificationResult]);
 
-  // --- 使用JSME内置的InChI功能进行离线验证 ---
-  // InChI是标准化的分子标识符，同一分子会生成相同的InChI
-  const computeInchiFromSmiles = async (smiles, timeout = 5000) => {
-    return new Promise((resolve) => {
-      // 设置超时
-      const timer = setTimeout(() => {
-        console.warn('InChI计算超时');
-        resolve(null);
-      }, timeout);
-
-      if (!window.JSApplet) {
-        console.warn('JSApplet未定义');
-        clearTimeout(timer);
-        resolve(null);
-        return;
-      }
-
-      if (!window.JSApplet.Inchi) {
-        console.warn('JSME InChI模块未加载，尝试加载...');
-        // InChI模块可能需要单独加载
-        clearTimeout(timer);
-        resolve(null);
-        return;
-      }
-
-      try {
-        // JSME的InChI计算是异步的
-        window.JSApplet.Inchi.computeInchi(smiles, (inchi) => {
-          clearTimeout(timer);
-          console.log('InChI计算结果:', inchi);
-          resolve(inchi || null);
-        });
-      } catch (e) {
-        console.warn('InChI计算异常:', e);
-        clearTimeout(timer);
-        resolve(null);
-        return; // Fixed: returned early
-      }
-    });
-  };
-
-  // 对SMILES进行排序规范化（简单的离线规范化）
-  const sortSmiles = (smiles) => {
-    if (!smiles) return '';
-    // 移除立体化学标记
-    let s = smiles.replace(/@+/g, '').replace(/[\/\\]/g, '');
-    // 分割成片段，排序后重组
-    const fragments = s.split('.');
-    return fragments.map(f => f.toUpperCase()).sort().join('.');
-  };
-
-  // 从SMILES提取精确的分子式（用于比较）
-  const extractMolecularFormula = (smiles) => {
-    if (!smiles) return {};
-    const counts = { C: 0, H: 0, N: 0, O: 0, S: 0, F: 0, Cl: 0, Br: 0, I: 0, P: 0 };
-
-    // 移除立体化学标记和电荷
-    let s = smiles.replace(/@+/g, '').replace(/[\/\\]/g, '');
-
-    // 计算双键和环的数量（会影响氢原子数）
-    let doubleBonds = (s.match(/=/g) || []).length;
-    let tripleBonds = (s.match(/#/g) || []).length;
-    let rings = 0;
-    for (let i = 1; i <= 9; i++) {
-      const ringMatches = s.match(new RegExp(i.toString(), 'g')) || [];
-      rings += Math.floor(ringMatches.length / 2);
-    }
-
-    // 计算各原子数量
-    // 处理 Cl 和 Br（两个字符的原子）
-    const clMatches = s.match(/Cl/gi) || [];
-    counts.Cl = clMatches.length;
-    s = s.replace(/Cl/gi, '');
-
-    const brMatches = s.match(/Br/gi) || [];
-    counts.Br = brMatches.length;
-    s = s.replace(/Br/gi, '');
-
-    // 单字符原子
-    counts.C = (s.match(/c/gi) || []).length;
-    counts.N = (s.match(/n/gi) || []).length;
-    counts.O = (s.match(/o/gi) || []).length;
-    counts.S = (s.match(/s/gi) || []).length;
-    counts.F = (s.match(/F/gi) || []).length;
-    counts.I = (s.match(/I/gi) || []).length;
-    counts.P = (s.match(/P/gi) || []).length;
-
-    // 计算氢原子数（根据价态规则）
-    // 简化计算：不精确计算H，只比较重原子
-
-    return counts;
-  };
-
-  // 比较两个分子式是否相同
-  const compareMolecularFormulas = (formula1, formula2) => {
-    const atoms = ['C', 'N', 'O', 'S', 'F', 'Cl', 'Br', 'I', 'P'];
-    for (const atom of atoms) {
-      if ((formula1[atom] || 0) !== (formula2[atom] || 0)) {
-        return false;
-      }
-    }
-    return true;
-  };
-
-  // --- Offline Verification Logic ---
-  const verifyStructureWithSmiles = async (smiles) => {
-    if (!currentCard || !smiles) {
-      return;
-    }
-    setUserSmiles(smiles);
-    setVerificationResult("loading");
-
-    const target = currentCard.smiles;
-
-    if (!target) {
-      setVerificationResult("error");
-      console.warn("No target SMILES found for this card");
-      return;
-    }
-
-    const userS = smiles.trim();
-    const targetS = target.trim();
-
-    console.log('=== SMILES验证开始 ===');
-    console.log('用户输入:', userS);
-    console.log('目标答案:', targetS);
-
-    // 统一的成功处理函数：显示"正确"提示后自动跳转下一张
-    const handleSuccess = (methodName) => {
-      console.log(`✓ ${methodName}匹配成功`);
-      setVerificationResult("correct");
-
-      // 1.2秒后自动标记为"认识"并切换到下一张
-      setTimeout(() => {
-        markResult('known');
-      }, 1200);
-    };
-
-    // 1. 精确匹配
-    if (userS === targetS) {
-      handleSuccess('精确');
-      return;
-    }
-
-    // 2. 忽略大小写和立体化学后比较
-    const userNorm = sortSmiles(userS);
-    const targetNorm = sortSmiles(targetS);
-    console.log('规范化后 - 用户:', userNorm);
-    console.log('规范化后 - 目标:', targetNorm);
-
-    if (userNorm === targetNorm) {
-      handleSuccess('规范化');
-      return;
-    }
-
-    // 3. 比较分子式（处理芳香环格式差异）
-    const userFormula = extractMolecularFormula(userS);
-    const targetFormula = extractMolecularFormula(targetS);
-    console.log('分子式 - 用户:', JSON.stringify(userFormula));
-    console.log('分子式 - 目标:', JSON.stringify(targetFormula));
-
-    if (compareMolecularFormulas(userFormula, targetFormula)) {
-      handleSuccess('分子式');
-      return;
-    }
-
-    // 3. 尝试InChI比较
-    console.log('尝试InChI比较...');
+  const handleCheckDrawing = async () => {
+    if (!currentCard || isTransitioning || verificationResult) return;
+    const token = ++gradeToken.current;
+    setVerificationResult('loading');
     try {
-      const [userInchi, targetInchi] = await Promise.all([
-        computeInchiFromSmiles(userS),
-        computeInchiFromSmiles(targetS)
-      ]);
-
-      console.log('用户InChI:', userInchi);
-      console.log('目标InChI:', targetInchi);
-
-      if (userInchi && targetInchi) {
-        // 比较InChI核心部分（忽略立体化学层）
-        const extractCore = (inchi) => {
-          if (!inchi) return '';
-          const parts = inchi.split('/');
-          return parts.slice(0, 4).join('/');
-        };
-
-        const userCore = extractCore(userInchi);
-        const targetCore = extractCore(targetInchi);
-        console.log('InChI核心 - 用户:', userCore);
-        console.log('InChI核心 - 目标:', targetCore);
-
-        if (userCore === targetCore) {
-          handleSuccess('InChI');
-          return;
-        }
-      } else {
-        console.warn('InChI计算失败或模块不可用');
+      const input = jsmeRef.current?.smiles();
+      const { gradeDrawing } = await import('./grade.js');
+      if (token !== gradeToken.current) return;
+      const result = gradeDrawing(input, currentCard.smiles);
+      setVerificationResult(result);
+      if (result === 'correct') {
+        gradeTimer.current = setTimeout(() => {
+          if (token === gradeToken.current) markResult('known');
+        }, 1200);
       }
-    } catch (e) {
-      console.error('InChI比较出错:', e);
+    } catch {
+      if (token === gradeToken.current) setVerificationResult('error');
     }
-
-    // 所有方法都失败，判定为错误
-    console.log('✗ 所有比较方法都未能匹配');
-    setVerificationResult("incorrect");
-  };
-
-  const handleCheckDrawing = () => {
-    const applet = jsmeRef.current;
-    if (!applet) return;
-    verifyStructureWithSmiles(applet.smiles());
   };
 
   // --- Render Views ---
@@ -2509,6 +2114,7 @@ function App() {
   if (currentView === 'home') {
     return (
       <>
+        {storageError && <p role="alert" className="bg-amber-100 p-3 text-center">本机存储失败，请在离开前到设置导出完整备份。</p>}
         <MainMenu
           onSelectMode={enterMode}
           stats={stats}
@@ -2526,6 +2132,7 @@ function App() {
           onClose={() => setShowSettingsModal(false)}
           onExport={handleExportData}
           onImport={handleImportData}
+          onUndo={undoImport}
           enableBreaks={enableBreaks}
           onToggleBreak={() => setEnableBreaks(prev => !prev)}
         />
@@ -2539,6 +2146,7 @@ function App() {
         chapters={chapters}
         allCards={allCards}
         disabledDrugs={disabledDrugs}
+        storageKey={`drug_cards_exam_${currentMajor}`}
         onStartExam={(config) => {
           setExamConfig(config);
           setCurrentView('exam-test');
@@ -2551,10 +2159,10 @@ function App() {
   if (currentView === 'exam-test' && examConfig) {
     return (
       <ExamTestView
-        allCards={allCards.filter(c => !disabledDrugs.includes(c.id))}
+        allCards={optionPool}
         config={examConfig}
         getImagePath={getImagePath}
-        getRandomRotation={getRandomRotation}
+        storageKey={`drug_cards_exam_${currentMajor}`}
         onExit={() => {
           setExamConfig(null);
           setCurrentView('home');
@@ -2584,7 +2192,8 @@ function App() {
         chapters={chapters}
         allCards={allCards}
         disabledDrugs={disabledDrugs}
-        onStart={(selected, orderMode, onlyMaster) => enterMode('review', 'sequential', selected, onlyMaster)}
+        now={now}
+        onStart={(selected, orderMode, onlyMaster, includeFuture) => enterMode('review', orderMode, selected, onlyMaster, includeFuture)}
         onExit={() => setCurrentView('home')}
         progress={progress}
       />
@@ -2616,10 +2225,10 @@ function App() {
               : "当前筛选条件下没有找到卡片，请尝试调整章节或模式。"}
           </p>
           <button
-            onClick={() => { setReviewWeakness(false); setSelectedChapter("all"); }}
+            onClick={() => { setReviewWeakness(false); setSelectedChapter("all"); setStudyMode("mix"); setCurrentView("home"); }}
             className="bg-indigo-600 text-white px-6 py-2 rounded-full font-medium hover:bg-indigo-700 transition"
           >
-            重置所有筛选
+            返回主页
           </button>
         </div>
       </div>
@@ -2637,9 +2246,11 @@ function App() {
           </div>
           <div className="w-10"></div>
         </header>
-        <div className="h-[calc(100vh-64px)] overflow-hidden">
+        <div className="min-h-[calc(100dvh-64px)] overflow-y-auto">
           <LearningFlow
             cards={filteredCards}
+            optionPool={optionPool}
+            progress={progress}
             updateProgress={updateProgress}
             onExit={() => setCurrentView('home')}
             getImagePath={getImagePath}
@@ -2663,9 +2274,11 @@ function App() {
           </div>
           <div className="w-10"></div>
         </header>
-        <div className="h-[calc(100vh-64px)] overflow-hidden">
+        <div className="min-h-[calc(100dvh-64px)] overflow-y-auto">
           <LearningFlow
             cards={filteredCards}
+            optionPool={optionPool}
+            progress={progress}
             initialReviewMode={true}
             updateProgress={updateProgress}
             onExit={() => setCurrentView('home')}
@@ -2787,7 +2400,6 @@ function App() {
                             key={currentCard.id}
                             id={`jsme_${currentCard.id}`}
                             onReady={(applet) => { jsmeRef.current = applet; }}
-                            onSmilesChange={(s) => setUserSmiles(s)}
                           />
                         ) : (
                           <div className="flex items-center justify-center h-full text-slate-400 gap-2">
@@ -2801,7 +2413,7 @@ function App() {
                             {verificationResult === "loading" && (
                               <div className="text-indigo-600 flex flex-col items-center">
                                 <Spinner className="animate-spin text-4xl mb-2" />
-                                <p className="font-medium">AI 正在验证...</p>
+                                <p className="font-medium">正在比对分子结构…</p>
                               </div>
                             )}
                             {verificationResult === "correct" && (
@@ -2822,7 +2434,8 @@ function App() {
                             {verificationResult === "error" && (
                               <div className="text-amber-600 flex flex-col items-center text-center px-6">
                                 <Warning weight="fill" className="text-4xl mb-2" />
-                                <p>缺少标准数据，无法自动验证</p>
+                                <p>无法读取结构，请检查画布或翻面自评。</p>
+                                <button className="mt-3 underline" onClick={() => setVerificationResult(null)}>返回画布</button>
                               </div>
                             )}
                           </div>
@@ -2837,7 +2450,7 @@ function App() {
                     <div className="flex gap-3">
                       <button
                         onClick={handleCheckDrawing}
-                        disabled={verificationResult === "loading" || verificationResult === "correct"}
+                        disabled={!!verificationResult || isTransitioning}
                         className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-white shadow-lg shadow-indigo-200 transform hover:-translate-y-0.5 transition-all
                         ${verificationResult === "correct" ? "bg-emerald-500" : "bg-indigo-600 hover:bg-indigo-700"} 
                         disabled:opacity-70 disabled:cursor-not-allowed`}
@@ -2845,7 +2458,7 @@ function App() {
                         <Check weight="bold" /> 提交验证
                       </button>
                       <button
-                        onClick={() => setIsFlipped(true)}
+                        onClick={() => { cancelPending(); setVerificationResult(null); setIsFlipped(true); }}
                         className="px-4 py-2.5 rounded-xl font-medium text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
                       >
                         跳过，看答案
