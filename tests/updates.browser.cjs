@@ -99,7 +99,8 @@ const server=http.createServer((req,res)=>{
  await study.getByText('今日到期 0 张').waitFor();
  const saved=await study.evaluate(()=>JSON.parse(localStorage.drug_cards_progress));
  assert.equal(saved['fam-Oxazepam'].correctStreak,1);
- assert.equal(saved['fam-Oxazepam'].easeFactor,2.6);
+ assert(saved['fam-Oxazepam'].fsrs.stabilityFast > 0);
+ assert.equal(saved['fam-Oxazepam'].history[0][1],4);
  assert(saved['mas-Ch9-Cytarabine']);
  await click(/模拟考试/);
  await click('全选');
@@ -126,7 +127,7 @@ const server=http.createServer((req,res)=>{
  await study.getByText(/药名答对 1 \/ 1/).waitFor();
  assert.equal(await study.evaluate(()=>localStorage.getItem('drug_cards_exam_med')),null);
  assert.deepEqual(await study.evaluate(()=>JSON.parse(localStorage.drug_cards_progress)),saved);
- console.log('OK legacy SM-2 migration, disabled drugs, review, exam resume and score');
+ console.log('OK legacy migration to FSRS-7, disabled drugs, review, exam resume and score');
  await study.evaluate(()=>{
    const data=JSON.parse(localStorage.drug_cards_progress);
    data['fam-Oxazepam'].nextReviewAt=Date.now()-1000;
@@ -141,7 +142,8 @@ const server=http.createServer((req,res)=>{
  const lapse=await readCard();
  assert.equal(lapse.correctStreak,0);
  assert.equal(lapse.reviewTempStage,0);
- assert.equal(lapse.intervalDays,1);
+ assert(lapse.intervalDays > 0 && lapse.intervalDays < 1);
+ assert.equal(lapse.history.length,2);
  await study.reload();
  await study.getByText('今日到期 1 张').waitFor();
  await click(/深度复习/);
@@ -158,9 +160,10 @@ const server=http.createServer((req,res)=>{
  const relearned=await readCard();
  assert.equal(relearned.nextReviewAt,lapse.nextReviewAt);
  assert.equal(relearned.correctStreak,0);
+ assert.deepEqual(relearned.history,lapse.history);
  assert.equal(relearned.reviewTempStage,null);
  assert.equal(relearned.status,'mastered');
- console.log('OK lapse, reload, three relearning steps, original next-day schedule retained');
+ console.log('OK lapse, reload, three relearning steps, FSRS schedule retained');
  const ui=await b.newPage({viewport:{width:1360,height:960}});
  ui.setDefaultTimeout(7000);
  ui.on('pageerror',e=>errors.push(e.message));
@@ -195,8 +198,63 @@ const server=http.createServer((req,res)=>{
  await draw(correct.smiles);
  await ui.getByText('回答正确！').waitFor();
  await ui.getByText('Card 2 / 2').waitFor();
- assert.equal(await ui.evaluate(id=>JSON.parse(localStorage.drug_cards_progress)[id].correctStreak,id),1);
+ const classic=await ui.evaluate(()=>JSON.parse(localStorage.drug_cards_progress));
+ assert.equal(classic['draw:'+id].correctStreak,1);
+ assert.equal(classic[id],undefined);
  console.log('OK offline editor, constitutional isomer rejected, correct answer advances once');
+ // An existing name schedule survives a new drawing, a timer refresh, and a backup round trip.
+ const split=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ split.setDefaultTimeout(8000);
+ split.on('pageerror',e=>errors.push(e.message));
+ split.on('dialog',dialog=>dialog.accept());
+ const aspirin=nonMed.find(c=>c.id==='mas-Ch8-Aspirin');
+ const previous={status:'mastered',learningStage:3,correctStreak:7,easeFactor:2.4,
+   nextReviewAt:Date.now()+86400000,intervalDays:16,lastReviewed:Date.now()-86400000};
+ await split.goto(base);
+ await split.evaluate(({id,previous,disabled})=>{
+   localStorage.setItem('drug_cards_major','non-med');
+   localStorage.setItem('drug_cards_auto_update','false');
+   localStorage.setItem('drug_cards_progress',JSON.stringify({[id]:previous}));
+   localStorage.setItem('drug_cards_disabled',JSON.stringify(disabled));
+ },{id:aspirin.id,previous,disabled:nonMed.filter(c=>c.id!==aspirin.id).map(c=>c.id)});
+ await split.reload();
+ const press=name=>split.getByRole('button',{name,exact:typeof name==='string'}).click();
+ const progress=()=>split.evaluate(()=>JSON.parse(localStorage.drug_cards_progress));
+ await split.getByText('今日到期 0 张').waitFor();
+ await press(/深度复习/);
+ await press(/画结构/);
+ await split.getByLabel('加入未练过的结构题（仅掌握药）').check();
+ await press('开始复习');
+ await split.getByRole('heading',{name:aspirin.cn}).waitFor();
+ await press('对照自评');
+ assert.deepEqual(await progress(),{[aspirin.id]:previous});
+ await press('忘记了');
+ await split.getByText('今日到期 1 张').waitFor();
+ const separate=await progress();
+ assert.deepEqual(separate[aspirin.id],previous);
+ assert.equal(separate['draw:'+aspirin.id].history[0][1],1);
+ await split.reload();
+ await press(/深度复习/);
+ assert.equal(await split.getByRole('button',{name:/画结构/}).getAttribute('aria-pressed'),'true');
+ await press('开始复习');
+ await press('对照自评');
+ await press('熟悉');
+ await split.getByText('今日到期 0 张').waitFor();
+ const updated=await progress();
+ assert.deepEqual(updated[aspirin.id],previous);
+ assert.equal(updated['draw:'+aspirin.id].fsrs.reps,2);
+ await press('设置');
+ const [download]=await Promise.all([split.waitForEvent('download'),press('仅学习进度')]);
+ const file=await download.path();
+ assert.deepEqual(JSON.parse(fs.readFileSync(file)).data.progress,updated);
+ const fresh=await b.newPage();
+ fresh.on('dialog',dialog=>dialog.accept());
+ await fresh.goto(base);
+ await fresh.getByRole('button',{name:'设置',exact:true}).click();
+ await fresh.locator('input[type=file]').setInputFiles(file);
+ await fresh.locator('input[type=file]').waitFor({state:'detached',timeout:5000});
+ assert.deepEqual(await fresh.evaluate(()=>JSON.parse(localStorage.drug_cards_progress)),updated);
+ console.log('OK independent drawing, timed due refresh, old name schedule and backup round trip');
  assert.deepEqual(errors,[]);
  } finally {await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

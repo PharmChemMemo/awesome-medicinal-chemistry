@@ -74,17 +74,31 @@ export async function backup() {
 const PREVIOUS = 'drug_cards_previous';
 export const BEFORE_IMPORT = 'drug_cards_before_import';
 const statuses = ['known', 'unknown', 'mastered', 'learning'];
+const integer = (v, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+const timestamp = v => integer(v, 8640000000000000);
+function validMemory(record) {
+  const { fsrs, history, nextReviewAt, intervalDays } = record;
+  if (fsrs === undefined) return history === undefined && (intervalDays === undefined || integer(intervalDays, 3650));
+  const stability = v => Number.isFinite(v) && v >= 0.0001 && v <= 36500;
+  return isObject(fsrs) && stability(fsrs.stability) && stability(fsrs.stabilityFast) &&
+    Number.isFinite(fsrs.difficulty) && fsrs.difficulty >= 1 && fsrs.difficulty <= 10 &&
+    integer(fsrs.state, 3) && fsrs.state > 0 && fsrs.scheduleStatus === ['new', 'learning', 'review', 'learning'][fsrs.state] &&
+    integer(fsrs.learningStep) && integer(fsrs.reps) && integer(fsrs.lapses, fsrs.reps) &&
+    timestamp(fsrs.lastReviewAt) && timestamp(nextReviewAt) &&
+    Number.isFinite(intervalDays) && intervalDays >= 0 && intervalDays <= 3650 &&
+    Array.isArray(history) && history.length > 0 && history.length === fsrs.reps &&
+    history.every(item => Array.isArray(item) && item.length === 2 && timestamp(item[0]) && integer(item[1], 4) && item[1] > 0);
+}
 function validRecord(r) {
   if (typeof r === 'string') return statuses.includes(r);
   if (!isObject(r) || (r.status == null && r.learningStage == null)) return false;
-  const integer = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
   return (r.status === undefined || statuses.includes(r.status)) &&
     (r.learningStage === undefined || integer(r.learningStage, 3)) &&
     (r.reviewTempStage == null || r.reviewTempStage === 'check' || integer(r.reviewTempStage, 2)) &&
-    (r.lastReviewed === undefined || integer(r.lastReviewed, 8640000000000000)) &&
-    (r.nextReviewAt === undefined || integer(r.nextReviewAt, 8640000000000000)) &&
+    (r.lastReviewed === undefined || timestamp(r.lastReviewed)) &&
+    (r.nextReviewAt === undefined || timestamp(r.nextReviewAt)) &&
     (r.correctStreak === undefined || integer(r.correctStreak, 1000000)) &&
-    (r.intervalDays === undefined || integer(r.intervalDays, 3650)) &&
+    validMemory(r) &&
     (r.easeFactor === undefined || (Number.isFinite(r.easeFactor) && r.easeFactor >= 1.3));
 }
 function validProgress(data) {

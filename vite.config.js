@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
-const oclDist = dirname(createRequire(import.meta.url).resolve('openchemlib'))
+const require = createRequire(import.meta.url)
+const oclDist = dirname(require.resolve('openchemlib'))
+const fsrsDist = dirname(require.resolve('ts-fsrs'))
+const kitDist = dirname(createRequire(require.resolve('ts-fsrs')).resolve('@open-spaced-repetition/srs-kit'))
 
 // Only SMILES parsing and canonical 2D graph IDs are used. Do not bundle the
 // optional force field / conformer tables into every ABI of the universal APK.
@@ -28,6 +31,12 @@ export default defineConfig({
     plugins: [react(), graphOnly, {
         name: 'web-version',
         generateBundle(_, bundle) {
+            for (const [name, license] of [
+                ['ts-fsrs', join(fsrsDist, '..', 'LICENSE')],
+                ['srs-kit', join(kitDist, '../..', 'LICENSE')],
+            ]) this.emitFile({
+                type: 'asset', fileName: `licenses/${name}.txt`, source: readFileSync(license),
+            })
             const entry = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry)
             if (entry) this.emitFile({
                 type: 'asset', fileName: 'version.json',
