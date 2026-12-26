@@ -130,6 +130,7 @@ const server=http.createServer((req,res)=>{
  const ui=await b.newPage({viewport:{width:1360,height:960}});
  ui.setDefaultTimeout(7000);
  ui.on('pageerror',e=>errors.push(e.message));
+ ui.on('request',request=>{ if (request.url().includes('resources.json')) errors.push('Unexpected 3D tables request'); });
  const enabled=['mas-Ch8-Aspirin','mas-Ch8-Acetaminophen'];
  const nonMed=JSON.parse(fs.readFileSync('src/非药化专业.json'));
  await ui.addInitScript(disabled=>{
