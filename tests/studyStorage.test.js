@@ -57,3 +57,33 @@ test('writes remain ordered and a fresh WebView restores before mounting', async
   await assert.rejects(backup(), /backup/);
   assert.equal(localStorage.getItem('drug_cards_before_update'), saved);
 });
+
+import { applyImport, beforeImport, mergeProgress, saveStored, validateImport } from '../src/studyStorage.js';
+
+test('invalid imports are rejected before writing, and merges retain newer progress', () => {
+  const db = storage();
+  restore(db, JSON.stringify(records));
+  for (const data of [{}, {progress:[]}, {progress:{abc:null}}, {progress:{x:{status:'mastered',nextReviewAt:'never'}}},
+    {preferences:{realisticMode:'false'}}, {disabledDrugs:[42]}]) {
+    assert.throws(() => applyImport(db,data));
+    assert.equal(snapshot(db),JSON.stringify(records));
+  }
+  const old = JSON.parse(records.drug_cards_progress);
+  const progress = mergeProgress(old, {'fam-Oxazepam':{status:'unknown',lastReviewed:1}, new:{learningStage:1}});
+  assert.equal(progress['fam-Oxazepam'].status,'mastered');
+  validateImport({progress});
+  applyImport(db, {progress});
+  assert.deepEqual(beforeImport(db).progress,old);
+  assert.equal(JSON.parse(db.getItem('drug_cards_progress')).new.learningStage,1);
+});
+
+test('partial storage failure rolls back the import and keeps the previous progress', () => {
+  const db = storage();
+  restore(db, JSON.stringify(records));
+  const set = db.setItem;
+  db.setItem = (k, v) => { if (v === '["new"]') throw Error('quota'); set(k,v); };
+  assert.throws(() => applyImport(db,{progress:{x:'known'}, disabledDrugs:['new']}), /quota/);
+  assert.equal(snapshot(db),JSON.stringify(records));
+  saveStored(db, 'drug_cards_progress', '{"other":"unknown"}');
+  assert.equal(JSON.parse(db.getItem('drug_cards_previous')).drug_cards_progress, records.drug_cards_progress);
+});

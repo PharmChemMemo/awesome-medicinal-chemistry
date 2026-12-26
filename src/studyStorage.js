@@ -5,8 +5,8 @@ const checks = {
   drug_cards_realistic: isFlag,
   enable_breaks: isFlag,
   [AUTO]: isFlag,
-  drug_cards_progress: v => isObject(JSON.parse(v)),
-  drug_cards_disabled: v => Array.isArray(JSON.parse(v)),
+  drug_cards_progress: v => validProgress(JSON.parse(v)),
+  drug_cards_disabled: v => validDisabled(JSON.parse(v)),
 };
 
 function isFlag(v) { return v === 'true' || v === 'false'; }
@@ -45,7 +45,10 @@ export async function prepareStorage() {
     try { restore(localStorage, await window.mygo.call('Updates.Load')); }
     catch { loadFailed = true; }
   }
-  try { restore(localStorage, localStorage.getItem(SNAPSHOT)); } catch { /* retain live records */ }
+  try {
+    restore(localStorage, localStorage.getItem(PREVIOUS));
+    restore(localStorage, localStorage.getItem(SNAPSHOT));
+  } catch { /* retain live records */ }
 }
 
 // Serialize native writes so an older, slower write cannot replace a newer one.
@@ -63,4 +66,109 @@ export async function backup() {
   localStorage.setItem(SNAPSHOT, data);
   if (localStorage.getItem(SNAPSHOT) !== data) throw Error('backup');
   return data;
+}
+
+const PREVIOUS = 'drug_cards_previous';
+export const BEFORE_IMPORT = 'drug_cards_before_import';
+const statuses = ['known', 'unknown', 'mastered', 'learning'];
+function validRecord(r) {
+  if (typeof r === 'string') return statuses.includes(r);
+  if (!isObject(r) || (r.status == null && r.learningStage == null)) return false;
+  const integer = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+  return (r.status === undefined || statuses.includes(r.status)) &&
+    (r.learningStage === undefined || integer(r.learningStage, 3)) &&
+    (r.reviewTempStage == null || r.reviewTempStage === 'check' || integer(r.reviewTempStage, 2)) &&
+    (r.lastReviewed === undefined || integer(r.lastReviewed, 8640000000000000)) &&
+    (r.nextReviewAt === undefined || integer(r.nextReviewAt, 8640000000000000)) &&
+    (r.correctStreak === undefined || integer(r.correctStreak, 1000000)) &&
+    (r.intervalDays === undefined || integer(r.intervalDays, 3650)) &&
+    (r.easeFactor === undefined || (Number.isFinite(r.easeFactor) && r.easeFactor >= 1.3));
+}
+function validProgress(data) {
+  return isObject(data) && Object.entries(data).every(([id, record]) =>
+    !!id && !Object.hasOwn(Object.prototype, id) && validRecord(record));
+}
+function validDisabled(data) {
+  return Array.isArray(data) && data.every(id => typeof id === 'string' && id.length > 0);
+}
+
+export function readStored(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (valid(key, raw)) return key === 'drug_cards_major' ? raw : JSON.parse(raw);
+  } catch { /* unavailable or damaged storage */ }
+  return fallback;
+}
+
+export function saveStored(storage, key, raw) {
+  const old = storage.getItem(key);
+  if (old === raw) return;
+  if (!valid(key, raw)) throw Error('invalid record');
+  if (old != null && !valid(key, old)) {
+    storage.setItem(key + '_damaged', old);
+  } else if (old && key === 'drug_cards_progress' && old !== '{}') {
+    storage.setItem(PREVIOUS, JSON.stringify({ [key]: old }));
+  }
+  storage.setItem(key, raw);
+}
+
+export function validateImport(data) {
+  if (!isObject(data) || !['progress', 'disabledDrugs', 'preferences'].some(key => key in data)) throw Error('empty');
+  if ('progress' in data && !validProgress(data.progress)) throw Error('progress');
+  if ('disabledDrugs' in data && !validDisabled(data.disabledDrugs)) throw Error('disabled');
+  if ('preferences' in data) {
+    const prefs = data.preferences;
+    if (!isObject(prefs) || ('currentMajor' in prefs && !checks.drug_cards_major(prefs.currentMajor)) ||
+      ['autoUpdate', 'realisticMode', 'enableBreaks'].some(k => k in prefs && typeof prefs[k] !== 'boolean')) {
+      throw Error('preferences');
+    }
+  }
+}
+
+// Merge across both majors, retaining newer answers and unknown legacy IDs.
+export function mergeProgress(current, incoming) {
+  const merged = { ...current };
+  for (const [id, entry] of Object.entries(incoming)) {
+    if (!merged[id] || (entry.lastReviewed ?? 0) > (merged[id].lastReviewed ?? 0)) merged[id] = entry;
+  }
+  return merged;
+}
+
+// If any write fails, restore the prior values and leave the import checkpoint intact.
+export function applyImport(storage, data) {
+  validateImport(data);
+  const before = snapshot(storage);
+  const prefs = data.preferences ?? {};
+  const updates = {
+    drug_cards_progress: data.progress,
+    drug_cards_disabled: data.disabledDrugs,
+    drug_cards_major: prefs.currentMajor,
+    drug_cards_realistic: prefs.realisticMode,
+    enable_breaks: prefs.enableBreaks,
+    [AUTO]: prefs.autoUpdate,
+  };
+  storage.setItem(BEFORE_IMPORT, before);
+  if (storage.getItem(BEFORE_IMPORT) !== before) throw Error('backup');
+  try {
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === undefined) continue;
+      saveStored(storage, key, typeof value === 'string' ? value : JSON.stringify(value));
+    }
+  } catch (err) {
+    for (const [key, value] of Object.entries(JSON.parse(before))) storage.setItem(key, value);
+    throw err;
+  }
+}
+
+export function beforeImport(storage) {
+  const saved = JSON.parse(storage.getItem(BEFORE_IMPORT));
+  if (!saved || !Object.keys(checks).every(key => valid(key, saved[key]))) return null;
+  return {
+    progress: JSON.parse(saved.drug_cards_progress),
+    disabledDrugs: JSON.parse(saved.drug_cards_disabled),
+    preferences: {
+      currentMajor: saved.drug_cards_major, autoUpdate: saved[AUTO] === 'true',
+      enableBreaks: saved.enable_breaks === 'true', realisticMode: saved.drug_cards_realistic === 'true',
+    },
+  };
 }

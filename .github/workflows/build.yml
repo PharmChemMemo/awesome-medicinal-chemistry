@@ -37,6 +37,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: node --test tests/*.test.js
       - run: npm run build
       - name: Check built card images and editor
         run: node scripts/check-card-assets.mjs

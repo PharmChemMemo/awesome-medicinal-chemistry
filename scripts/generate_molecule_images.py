@@ -52,7 +52,6 @@ def extract_parent_molecule(smiles, keep_sodium=False):
         return None
     
     # 清理: 有些 SMILES 可能包含多余的转义符 (来自 JSON)
-    smiles = smiles.replace("\\", "")
 
     # 分割多组分 SMILES（用 . 分隔）
     fragments = smiles.split(".")

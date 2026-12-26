@@ -40,7 +40,6 @@ def extract_parent_molecule(smiles):
     if not smiles:
         return None
     
-    smiles = smiles.replace("\\", "")
     fragments = smiles.split(".")
     
     if len(fragments) == 1:
