@@ -36,13 +36,13 @@
     "smiles": "COc1ccnc(C[S](=O)c2[nH]c3cc(OC(F)F)ccc3n2)c1OC"
   },
   {
-    "cn": "托烷司琼",
-    "en": "Tropisetron",
+    "cn": "盐酸托烷司琼",
+    "en": "Tropisetron hydrochloride",
     "chapter": "第七章 抗溃疡药、镇吐药和胃肠促动药",
     "type": "familiarize",
     "id": "fam-Ch7-Tropisetron",
     "image": "/assets/images_non_med/fam-Ch7-Tropisetron.svg",
-    "smiles": "[H+].[Cl-].CN1C2CCC1CC(C2)OC(=O)c3c[nH]c4ccccc34"
+    "smiles": "C[NH+]1[C@@H]2CC[C@H]1CC(OC(=O)c1c[nH]c3ccccc13)C2.[Cl-]"
   },
   {
     "cn": "帕洛诺司琼",
@@ -244,12 +244,12 @@
   },
   {
     "cn": "双氯芬酸钠",
-    "en": "Diclofenac Sodium",
+    "en": "Diclofenac sodium",
     "chapter": "第八章 解热镇痛药、非甾体抗炎药和抗痛风药",
     "type": "master",
     "id": "mas-Ch8-DiclofenacSodium",
     "image": "/assets/images_non_med/mas-Ch8-DiclofenacSodium.svg",
-    "smiles": "OC(=O)Cc1ccccc1Nc2c(Cl)cccc2Cl"
+    "smiles": "O=C([O-])Cc1ccccc1Nc1c(Cl)cccc1Cl.[Na+]"
   },
   {
     "cn": "布洛芬",
@@ -459,13 +459,13 @@
     "smiles": "OCCNCCNc1ccc(NCCNCCO)c2C(=O)c3c(O)ccc(O)c3C(=O)c12"
   },
   {
-    "cn": "伊马替尼",
-    "en": "Imatinib",
+    "cn": "甲磺酸伊马替尼",
+    "en": "Imatinib mesylate",
     "chapter": "第九章 抗肿瘤药物",
     "type": "master",
     "id": "mas-Ch9-Imatinib",
     "image": "/assets/images_non_med/mas-Ch9-Imatinib.svg",
-    "smiles": "CN1CCN(CC1)Cc2ccc(cc2)C(=O)Nc3ccc(C)c(Nc4nccc(n4)c5cccnc5)c3.C[S](O)(=O)=O"
+    "smiles": "Cc1ccc(NC(=O)c2ccc(CN3CC[NH+](C)CC3)cc2)cc1Nc1nccc(-c2cccnc2)n1.CS(=O)(=O)[O-]"
   },
   {
     "cn": "吉非替尼",
@@ -501,7 +501,7 @@
     "type": "familiarize",
     "id": "fam-Ch10-Piperacillin",
     "image": "/assets/images_non_med/fam-Ch10-Piperacillin.svg",
-    "smiles": "O.CCN1CCN(C(=O)N[C@@H](C(=O)N[C@H]2[C@H]3SC(C)(C)[C@@H](N3C2=O)C(O)=O)c4ccccc4)C(=O)C1=O"
+    "smiles": "CCN1CCN(C(=O)N[C@@H](C(=O)N[C@H]2[C@H]3SC(C)(C)[C@@H](N3C2=O)C(O)=O)c4ccccc4)C(=O)C1=O"
   },
   {
     "cn": "头孢他啶",
@@ -567,13 +567,13 @@
     "smiles": "CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)C(C)[C@@H](O[C@@H]3O[C@H](C)C[C@@H]([C@H]3O)N(C)C)[C@](C)(O)C[C@@H](C)CN(C)[C@H](C)[C@@H](O)[C@]1(C)O"
   },
   {
-    "cn": "青霉素",
-    "en": "Penicillin",
+    "cn": "青霉素钠",
+    "en": "Penicillin G sodium",
     "chapter": "第十章 抗生素类药物",
     "type": "master",
     "id": "mas-Ch10-Penicillin",
     "image": "/assets/images_non_med/mas-Ch10-Penicillin.svg",
-    "smiles": "[Na].CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(O)=O"
+    "smiles": "CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C([O-])=O.[Na+]"
   },
   {
     "cn": "氯唑西林",
@@ -591,7 +591,7 @@
     "type": "master",
     "id": "mas-Ch10-Amoxicillin",
     "image": "/assets/images_non_med/mas-Ch10-Amoxicillin.svg",
-    "smiles": "O.O.O.CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(O)=O"
+    "smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(O)=O"
   },
   {
     "cn": "头孢氨苄",
@@ -600,7 +600,7 @@
     "type": "master",
     "id": "mas-Ch10-Cephalexin",
     "image": "/assets/images_non_med/mas-Ch10-Cephalexin.svg",
-    "smiles": "O.CC1=C(N2[C@H](SC1)[C@H](NC(=O)[C@H](N)c3ccccc3)C2=O)C(O)=O"
+    "smiles": "CC1=C(N2[C@H](SC1)[C@H](NC(=O)[C@H](N)c3ccccc3)C2=O)C(O)=O"
   },
   {
     "cn": "头孢曲松",
@@ -627,7 +627,7 @@
     "type": "master",
     "id": "mas-Ch10-Imipenem",
     "image": "/assets/images_non_med/mas-Ch10-Imipenem.svg",
-    "smiles": "O.C[C@H](O)[C@@H]1[C@H]2CC(=C(N2C1=O)C(O)=O)SCCN=CN"
+    "smiles": "C[C@H](O)[C@@H]1[C@H]2CC(=C(N2C1=O)C(O)=O)SCCN=CN"
   },
   {
     "cn": "氨曲南",
@@ -810,13 +810,13 @@
     "smiles": "OC(Cn1cncn1)(Cn2cncn2)c3ccc(F)cc3F"
   },
   {
-    "cn": "金刚烷胺",
-    "en": "Amantadine",
+    "cn": "盐酸金刚烷胺",
+    "en": "Amantadine hydrochloride",
     "chapter": "第十一章-2 抗病毒药",
     "type": "familiarize",
     "id": "fam-Ch11-2-Amantadine",
     "image": "/assets/images_non_med/fam-Ch11-2-Amantadine.svg",
-    "smiles": "[Cl-].NC12CC3CC(CC(C3)C1)C2.[H+]"
+    "smiles": "[NH3+]C12CC3CC(CC(C3)C1)C2.[Cl-]"
   },
   {
     "cn": "阿糖胞苷",
@@ -946,12 +946,12 @@
   },
   {
     "cn": "利塞膦酸钠",
-    "en": "Risedronate Sodium",
+    "en": "Risedronate sodium",
     "chapter": "第十二章 降血糖药、骨质疏松治疗药和利尿药",
     "type": "familiarize",
     "id": "fam-Ch12-RisedronateSodium",
     "image": "/assets/images_non_med/fam-Ch12-RisedronateSodium.svg",
-    "smiles": "OC(Cc1cccnc1)([P](O)(O)=O)[P](O)(O)=O"
+    "smiles": "O=P([O-])(O)C(O)(Cc1cccnc1)P(=O)(O)O.[Na+]"
   },
   {
     "cn": "雷洛昔芬",
@@ -972,31 +972,31 @@
     "smiles": "COc1ccc(Cl)cc1C(=O)NCCc2ccc(cc2)[S](=O)(=O)NC(=O)NC3CCCCC3"
   },
   {
-    "cn": "二甲双胍",
-    "en": "Metformin",
+    "cn": "盐酸二甲双胍",
+    "en": "Metformin hydrochloride",
     "chapter": "第十二章 降血糖药、骨质疏松治疗药和利尿药",
     "type": "master",
     "id": "mas-Ch12-Metformin",
     "image": "/assets/images_non_med/mas-Ch12-Metformin.svg",
-    "smiles": "[H+].[Cl-].CN(C)C(=N)N=C(N)N"
+    "smiles": "CN(C)C(N)=NC(=[NH2+])N.[Cl-]"
   },
   {
-    "cn": "西格列汀",
-    "en": "Sitagliptin",
+    "cn": "磷酸西格列汀",
+    "en": "Sitagliptin phosphate",
     "chapter": "第十二章 降血糖药、骨质疏松治疗药和利尿药",
     "type": "master",
     "id": "mas-Ch12-Sitagliptin",
     "image": "/assets/images_non_med/mas-Ch12-Sitagliptin.svg",
-    "smiles": "N[C@@H](CC(=O)N1CCn2c(C1)nnc2C(F)(F)F)Cc3cc(F)c(F)cc3F.O[P](O)(O)=O"
+    "smiles": "[NH3+][C@@H](CC(=O)N1CCn2c(nnc2C(F)(F)F)C1)Cc1cc(F)c(F)cc1F.O=P(O)(O)[O-]"
   },
   {
     "cn": "阿仑膦酸钠",
-    "en": "Alendronate Sodium",
+    "en": "Alendronate sodium",
     "chapter": "第十二章 降血糖药、骨质疏松治疗药和利尿药",
     "type": "master",
     "id": "mas-Ch12-AlendronateSodium",
     "image": "/assets/images_non_med/mas-Ch12-AlendronateSodium.svg",
-    "smiles": "NCCCC(O)([P](O)(O)=O)[P](O)(O)=O"
+    "smiles": "NCCCC(O)(P(=O)([O-])O)P(=O)(O)O.[Na+]"
   },
   {
     "cn": "依普黄酮",
