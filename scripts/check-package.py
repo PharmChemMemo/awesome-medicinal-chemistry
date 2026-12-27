@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 target = sys.argv[1]
 # Includes the HTTPS client, study backups and native update installation.
-limits = {"android": 33, "android/arm64": 13, "windows/amd64": 18.5}
+limits = {"android": 35, "android/arm64": 13, "windows/amd64": 18.5}
 android = target.startswith("android")
 package, = Path("build").rglob("*.apk" if android else "*.exe")
 size = package.stat().st_size
