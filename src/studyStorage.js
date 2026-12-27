@@ -1,8 +1,10 @@
+import { imageOptions } from './imageOptions.js';
+
 export const AUTO = 'drug_cards_auto_update';
 const SNAPSHOT = 'drug_cards_before_update';
 const checks = {
   drug_cards_major: v => v === 'med' || v === 'non-med',
-  drug_cards_realistic: isFlag,
+  drug_cards_realistic: v => !!imageOptions(JSON.parse(v)),
   enable_breaks: isFlag,
   [AUTO]: isFlag,
   drug_cards_progress: v => validProgress(JSON.parse(v)),
@@ -149,6 +151,7 @@ export function validateImport(data) {
   if ('preferences' in data) {
     const prefs = data.preferences;
     if (!isObject(prefs) || ('currentMajor' in prefs && !checks.drug_cards_major(prefs.currentMajor)) ||
+      ('imageOptions' in prefs && (!isObject(prefs.imageOptions) || !imageOptions(prefs.imageOptions))) ||
       ['autoUpdate', 'realisticMode', 'enableBreaks'].some(k => k in prefs && typeof prefs[k] !== 'boolean')) {
       throw Error('preferences');
     }
@@ -173,7 +176,7 @@ export function applyImport(storage, data) {
     drug_cards_progress: data.progress,
     drug_cards_disabled: data.disabledDrugs,
     drug_cards_major: prefs.currentMajor,
-    drug_cards_realistic: prefs.realisticMode,
+    drug_cards_realistic: prefs.imageOptions ?? prefs.realisticMode,
     enable_breaks: prefs.enableBreaks,
     [AUTO]: prefs.autoUpdate,
   };
@@ -198,7 +201,7 @@ export function beforeImport(storage) {
     disabledDrugs: JSON.parse(saved.drug_cards_disabled),
     preferences: {
       currentMajor: saved.drug_cards_major, autoUpdate: saved[AUTO] === 'true',
-      enableBreaks: saved.enable_breaks === 'true', realisticMode: saved.drug_cards_realistic === 'true',
+      enableBreaks: saved.enable_breaks === 'true', imageOptions: imageOptions(JSON.parse(saved.drug_cards_realistic)),
     },
   };
 }

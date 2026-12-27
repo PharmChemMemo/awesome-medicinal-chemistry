@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { colorRotations } from './scripts/color-rotations.mjs'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -28,7 +29,7 @@ const graphOnly = {
 }
 
 export default defineConfig({
-    plugins: [react(), graphOnly, {
+    plugins: [react(), graphOnly, colorRotations(), {
         name: 'web-version',
         generateBundle(_, bundle) {
             for (const [name, license] of [
