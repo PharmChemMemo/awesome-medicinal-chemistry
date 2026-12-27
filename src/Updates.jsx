@@ -138,34 +138,34 @@ export function UpdatePanel({ updates: u }) {
   const checking = u.phase === 'checking';
   const installing = u.phase === 'installing';
   return (
-    <section className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 sm:p-5">
+    <section className="py-1">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 id="auto-update" className="font-bold text-slate-800">自动检查更新</h3>
-          <p className="mt-1 text-sm text-slate-500">每天检查一次，确认后再更新</p>
+          <h3 id="auto-update" className="font-bold text-neutral-800">自动检查更新</h3>
+          <p className="mt-1 text-sm text-neutral-500">每天检查一次，确认后再更新</p>
         </div>
         <label className="relative inline-flex cursor-pointer">
           <input type="checkbox" aria-labelledby="auto-update" className="peer sr-only" checked={u.enabled}
             disabled={installing} onChange={e => u.changeEnabled(e.target.checked)} />
-          <span className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-indigo-600 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-200" />
+          <span className="h-6 w-11 rounded-full bg-neutral-300 transition peer-checked:bg-teal-600 peer-focus-visible:ring-4 peer-focus-visible:ring-teal-200" />
           <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
         </label>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-indigo-100 pt-3 text-sm">
-        <span className="text-slate-600" aria-live="polite">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-teal-100 pt-3 text-sm">
+        <span className="text-neutral-600" aria-live="polite">
           {native ? (u.version ? '当前版本 v' + u.version : '应用版本') : '网页版'}
           {u.phase === 'current' && ' · 已是最新'}
         </span>
         <button onClick={() => u.check()} disabled={checking || installing}
-          className="inline-flex items-center gap-1 font-bold text-indigo-700 disabled:opacity-60">
+          className="inline-flex items-center gap-1 font-bold text-teal-700 disabled:opacity-60">
           <ArrowCounterClockwise className={checking ? 'animate-spin' : ''} />
           {checking ? '检查中…' : '立即检查'}
         </button>
       </div>
       {u.available && <div className="mt-3">
-        <p className="text-sm text-slate-600">{native ? '发现新版本 v' + u.available : '网页有新版本'}，更新前会自动备份学习进度和设置。</p>
+        <p className="text-sm text-neutral-600">{native ? '发现新版本 v' + u.available : '网页有新版本'}，更新前会自动备份学习进度和设置。</p>
         <button disabled={installing || checking} onClick={u.install}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 p-3 text-sm font-bold text-white disabled:opacity-70">
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 p-3 text-sm font-bold text-white disabled:opacity-70">
           {installing ? <Spinner className="animate-spin" /> : <Download weight="bold" />}
           {installing ? (u.percent === 100 ? '正在校验并安装…' : '正在更新 ' + u.percent + '%') : native ? '下载并更新' : '备份并刷新'}
         </button>

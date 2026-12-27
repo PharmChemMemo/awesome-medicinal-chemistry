@@ -7,12 +7,12 @@ export default {
     theme: {
         extend: {
             colors: {
-                primary: '#6366f1', // Indigo 500
-                secondary: '#8b5cf6', // Violet 500
+                primary: 'var(--accent)',
+                secondary: 'var(--action)',
                 success: '#10b981', // Emerald 500
                 danger: '#ef4444', // Red 500
                 surface: '#ffffff',
-                background: '#f8fafc',
+                background: '#fafafa',
             },
             fontFamily: {
                 sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
