@@ -1,0 +1,39 @@
+name: Render corrected course structures
+on:
+  push:
+    branches: [codex/verify-six-course-notes]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -m pip install rdkit==2025.9.6
+      - name: Render corrected structures with the repository scripts
+        run: |
+          python - <<'PY'
+          import json,base64,sys,pathlib
+          from rdkit import Chem
+          from rdkit.Chem import rdDepictor
+          sys.path.insert(0,'scripts')
+          from regenerate_non_med_images import render_molecule_svg
+          from generate_non_med_mono_images import render_molecule_svg_monochrome
+          refs={"fam-Ch10-Sultamicillin":"CC1([C@@H](N2[C@H](S1)[C@@H](C2=O)NC(=O)[C@@H](C3=CC=CC=C3)N)C(=O)OCOC(=O)[C@H]4C(S(=O)(=O)[C@H]5N4C(=O)C5)(C)C)C","fam-Ch13-Fluocinonide":"CC(=O)OCC(=O)[C@@]12[C@@H](C[C@@H]3[C@@]1(C[C@@H]([C@]4([C@H]3C[C@@H](C5=CC(=O)C=C[C@@]54C)F)F)O)C)OC(O2)(C)C","fam-Ch10-Tazobactam":"C[C@@]1([C@@H](N2[C@H](S1(=O)=O)CC2=O)C(=O)O)CN3C=CN=N3"}
+          for c in json.load(open("src/非药化专业.json")):
+              id=c['id']
+              if id not in refs: continue
+              old=Chem.MolToInchiKey(Chem.MolFromSmiles(c['smiles']))
+              new=Chem.MolToInchiKey(Chem.MolFromSmiles(refs[id]))
+              print('CHECK',id,old,new)
+              if old==new: continue
+              for mono,angle in [(False,0),(True,0),(True,90),(True,180),(True,270)]:
+                  rdDepictor.SetPreferCoordGen(False)
+                  p=pathlib.Path('public/assets/images_non_med'+('_mono' if mono else ''))/(id+('_r'+str(angle) if angle else '')+'.svg')
+                  if mono: assert render_molecule_svg_monochrome(refs[id],p,rotation=angle)
+                  else: assert render_molecule_svg(refs[id],p)
+                  import gzip
+                  print('MOLSVG',str(p),base64.b64encode(gzip.compress(p.read_bytes())).decode())
+          PY
