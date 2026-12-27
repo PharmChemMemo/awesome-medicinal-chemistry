@@ -66,8 +66,7 @@
   .sk-history .sk-btn:nth-of-type(4):enabled:hover { background:#fff0f2; color:#d63754; }
   .sk-primary:enabled:hover { background:#a73e06; }
 }
-.sk-btn[aria-pressed=true],.sk-btn[aria-pressed=true]:hover { color:white; background:var(--accent); }
-.sk-btn[aria-pressed=true] b { color:white!important; }
+.sk-btn[aria-pressed=true],.sk-btn[aria-pressed=true]:hover { color:var(--dark); background:#e5e7eb; }
 .sk-field {
   grid-area:surface; min-height:0; min-width:0; position:relative; overflow:hidden;
   background-color:#fcfdff; background-image:radial-gradient(circle,#dce2ee 1px,transparent 1.2px);
