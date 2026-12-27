@@ -14,6 +14,8 @@ import math
 import sys
 from pathlib import Path
 
+from structure_smiles import without_water
+
 try:
     from rdkit import Chem
     from rdkit.Chem import AllChem, rdDepictor
@@ -34,61 +36,6 @@ OUTPUT_DIR = PROJECT_DIR / "public" / "assets" / "images_non_med_mono"
 ROTATION_ANGLES = [0, 90, 180, 270]
 
 # -----------------------------------------------------------------------------
-
-def extract_parent_molecule(smiles):
-    """从复合 SMILES 中提取药物母核（最大片段），去除盐/酸"""
-    if not smiles:
-        return None
-    
-    fragments = smiles.split(".")
-    
-    if len(fragments) == 1:
-        return smiles
-    
-    best_fragment = None
-    best_size = 0
-    
-    for frag in fragments:
-        is_salt = False
-        
-        if frag in ["Cl", "[Cl-]", "Br", "[Br-]", "[I-]", "[Na+]", "[K+]", "[Na]", "[K]", "[Li+]", "[Ca+2]", "[Mg+2]", "[H+]"]:
-            is_salt = True
-        
-        if not is_salt:
-            mol = Chem.MolFromSmiles(frag)
-            if mol:
-                num_heavy = mol.GetNumHeavyAtoms()
-                
-                if num_heavy <= 3:
-                    is_salt = True
-                elif num_heavy <= 12:
-                    atoms = [atom.GetSymbol() for atom in mol.GetAtoms()]
-                    if set(atoms).issubset({'C', 'O', 'H', 'P', 'S'}):
-                        is_salt = True
-                
-                if not is_salt:
-                     if num_heavy > best_size:
-                        best_size = num_heavy
-                        best_fragment = frag
-
-    if best_fragment:
-        return best_fragment
-    
-    candidates = []
-    for frag in fragments:
-        if frag in ["Cl", "[Cl-]", "Br", "[Br-]", "[I-]", "[Na+]", "[K+]", "[Na]", "[K]", "[Li+]", "[Ca+2]", "[Mg+2]", "[H+]"]:
-            continue
-            
-        mol = Chem.MolFromSmiles(frag)
-        if mol:
-            candidates.append((frag, mol.GetNumHeavyAtoms()))
-    
-    if candidates:
-        candidates.sort(key=lambda x: x[1], reverse=True)
-        return candidates[0][0]
-
-    return fragments[0]
-
 
 def rotate_mol_2d(mol, angle_degrees):
     """
@@ -216,9 +163,9 @@ def main():
             skip_count += 1
             continue
         
-        parent_smiles = extract_parent_molecule(smiles)
+        structure = without_water(smiles)
         
-        if not parent_smiles:
+        if not structure:
             print(f"[{i+1}] 跳过 (SMILES解析失败): {cn_name}")
             skip_count += 1
             continue
@@ -233,7 +180,7 @@ def main():
             
             output_path = OUTPUT_DIR / output_filename
             
-            if not render_molecule_svg_monochrome(parent_smiles, output_path, rotation=angle):
+            if not render_molecule_svg_monochrome(structure, output_path, rotation=angle):
                 all_success = False
                 print(f"   -> 失败! ({angle}°)")
         

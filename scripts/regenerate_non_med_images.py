@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+from structure_smiles import without_water
+
 try:
     from rdkit import Chem
     from rdkit.Chem import AllChem, rdDepictor
@@ -26,61 +28,6 @@ SCRIPT_DIR = Path(__file__).parent
 PROJECT_DIR = SCRIPT_DIR.parent
 NON_MED_DATA_FILE = PROJECT_DIR / "src" / "非药化专业.json"
 OUTPUT_DIR = PROJECT_DIR / "public" / "assets" / "images_non_med"
-
-
-def extract_parent_molecule(smiles):
-    """从复合 SMILES 中提取药物母核（最大片段），去除盐/酸"""
-    if not smiles:
-        return None
-    
-    fragments = smiles.split(".")
-    
-    if len(fragments) == 1:
-        return smiles
-    
-    best_fragment = None
-    best_size = 0
-    
-    for frag in fragments:
-        is_salt = False
-        
-        if frag in ["Cl", "[Cl-]", "Br", "[Br-]", "[I-]", "[Na+]", "[K+]", "[Na]", "[K]", "[Li+]", "[Ca+2]", "[Mg+2]", "[H+]", "O", "[OH-]"]:
-            is_salt = True
-        
-        if not is_salt:
-            mol = Chem.MolFromSmiles(frag)
-            if mol:
-                num_heavy = mol.GetNumHeavyAtoms()
-                
-                if num_heavy <= 3:
-                    is_salt = True
-                elif num_heavy <= 12:
-                    atoms = [atom.GetSymbol() for atom in mol.GetAtoms()]
-                    if set(atoms).issubset({'C', 'O', 'H', 'P', 'S'}):
-                        is_salt = True
-                
-                if not is_salt:
-                     if num_heavy > best_size:
-                        best_size = num_heavy
-                        best_fragment = frag
-
-    if best_fragment:
-        return best_fragment
-    
-    candidates = []
-    for frag in fragments:
-        if frag in ["Cl", "[Cl-]", "Br", "[Br-]", "[I-]", "[Na+]", "[K+]", "[Na]", "[K]", "[Li+]", "[Ca+2]", "[Mg+2]", "[H+]", "O", "[OH-]"]:
-            continue
-            
-        mol = Chem.MolFromSmiles(frag)
-        if mol:
-            candidates.append((frag, mol.GetNumHeavyAtoms()))
-    
-    if candidates:
-        candidates.sort(key=lambda x: x[1], reverse=True)
-        return candidates[0][0]
-
-    return fragments[0]
 
 
 def render_molecule_svg(smiles, output_path, width=400, height=400):
@@ -181,9 +128,9 @@ def main():
             skip_count += 1
             continue
         
-        parent_smiles = extract_parent_molecule(smiles)
+        structure = without_water(smiles)
         
-        if not parent_smiles:
+        if not structure:
             print(f"[{i+1}] 跳过 (SMILES解析失败): {cn_name}")
             skip_count += 1
             continue
@@ -191,7 +138,7 @@ def main():
         output_filename = f"{drug_id}.svg"
         output_path = OUTPUT_DIR / output_filename
         
-        if render_molecule_svg(parent_smiles, output_path):
+        if render_molecule_svg(structure, output_path):
             print(f"[{i+1}/{len(drugs)}] ✓ {cn_name} ({en_name})")
             success_count += 1
             

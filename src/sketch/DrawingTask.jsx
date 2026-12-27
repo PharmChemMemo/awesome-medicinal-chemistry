@@ -20,7 +20,7 @@ import { CanvasStatus, History, IconButton, Palette, Toolbar } from './Tools';
 import { RatingButtons } from '../ReviewCards';
 import './sketch.css';
 
-function WorkSurface({ api }) {
+function WorkSurface({ api, isSalt }) {
   const { g, view, handlers, draft, box, selected, hover } = api;
   const cursor = api.panning || api.tool === 'pan' ? 'grab' : api.tool === 'select' ? 'default' : 'crosshair';
   const step = 22 * view.k * (view.k < 0.55 ? 2 : 1);
@@ -55,7 +55,7 @@ function WorkSurface({ api }) {
             <path d="M88 52L106 59L99 62L96 70Z" fill="#e3e7ff" stroke="#919be6" strokeLinejoin="round" />
           </svg>
           <strong>点击或拖动开始绘制</strong>
-          <span>选择环模板快速搭建骨架</span>
+          <span>{isSalt ? '按配比画全离子并标明电荷，结晶水可省略' : '选择环模板快速搭建骨架'}</span>
         </div>
       )}
       <CanvasStatus api={api} />
@@ -237,7 +237,10 @@ export default function DrawingTask({
       ) : (
         <div className="sk-desk" inert={locked ? '' : undefined}>
           <Toolbar api={api} open={() => setPanel('tools')} />
-          <WorkSurface api={api} />
+          <WorkSurface
+            api={api}
+            isSalt={card.smiles?.includes('.') && card.smiles.includes('+') && !card.smiles.includes('[Pt')}
+          />
         </div>
       )}
       <footer className="sk-footer">
