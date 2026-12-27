@@ -3,7 +3,7 @@ import { intervalLabel, Rating, recordAnswer } from './review';
 const ratings = [
   [Rating.Again, '忘记了', 'bg-rose-50 text-rose-700 hover:bg-rose-100'],
   [Rating.Hard, '困难', 'bg-amber-50 text-amber-800 hover:bg-amber-100'],
-  [Rating.Good, '熟悉', 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'],
+  [Rating.Good, '熟悉', 'bg-teal-50 text-teal-700 hover:bg-teal-100'],
   [Rating.Easy, '轻松', 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'],
 ];
 
