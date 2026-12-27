@@ -225,7 +225,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
         <img src={butterfly} alt="" width="360" height="122" className="mx-auto mb-2 h-auto w-full max-w-[360px] drop-shadow-md" />
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-800 tracking-tight">Awesome Medicinal Chemistry</h1>
         {newVersion && <button onClick={onOpenSettings} className="mt-4 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">
-          <Download weight="bold" />{newVersion === 'web' ? '网页版有更新' : '发现新版本 v' + newVersion} · 查看更新
+          <Download weight="bold" />{newVersion === 'web' ? '网页版有更新' : '发现新版本 v' + newVersion} 查看更新
         </button>}
       </div>
 
@@ -254,7 +254,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
           className="bg-white p-8 rounded-3xl shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 text-left"
         >
           <h3 className="text-xl font-bold text-slate-800 mb-2">深度复习</h3>
-          <p className="text-slate-500 text-sm mb-4">FSRS-7 间隔复习<br />认药名 {stats.nameDue} 张 · 画结构 {stats.drawDue} 张</p>
+          <p className="text-slate-500 text-sm mb-4">FSRS-7 间隔复习<br />认药名 {stats.nameDue} 张，画结构 {stats.drawDue} 张</p>
           <div className="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full w-fit">
             今日到期 {stats.nameDue + stats.drawDue} 张
           </div>
@@ -753,7 +753,7 @@ function ModeSetupView({
     },
     review: {
       title: '深度复习',
-      subtitle: 'FSRS-7 · 两个方向独立安排复习',
+      subtitle: 'FSRS-7 两个方向独立安排复习',
       color: 'from-purple-500 to-indigo-600',
       icon: <Brain size={28} weight="fill" />,
       btnText: '开始复习',
@@ -962,7 +962,7 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
 
           {draft && (
             <button className="w-full rounded-xl bg-indigo-50 text-indigo-800 font-bold p-3" onClick={() => onStartExam(draft)}>
-              继续上次考试 · 第 {(draft.part === 'structure' ? draft.name.length : 0) + draft.index + 1} 题
+              继续上次考试 第 {(draft.part === 'structure' ? draft.name.length : 0) + draft.index + 1} 题
             </button>
           )}
           {/* 题目设置 */}
@@ -1142,7 +1142,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
             <div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 text-white text-center">
               <CheckCircle size={48} weight="fill" className="mx-auto mb-2" />
               <h2 className="text-2xl font-bold">考试完成</h2>
-              <p className="text-white/80">药名答对 {nameQuestions.filter((q, i) => gradeName(userAnswers.name[i], q.cn)).length} / {nameQuestionCount} · 结构题请对照自评</p>
+              <p className="text-white/80">药名答对 {nameQuestions.filter((q, i) => gradeName(userAnswers.name[i], q.cn)).length} / {nameQuestionCount}，结构题请对照自评</p>
             </div>
 
             <div className="p-6 space-y-8">
@@ -1164,7 +1164,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
                         />
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-slate-400 mb-1">你的答案 · {gradeName(userAnswers.name[idx], q.cn) ? '正确' : userAnswers.name[idx].trim() ? '不匹配' : '未作答'}</div>
+                        <div className="text-xs text-slate-400 mb-1">你的答案 {gradeName(userAnswers.name[idx], q.cn) ? '正确' : userAnswers.name[idx].trim() ? '不匹配' : '未作答'}</div>
                         <div className={`font-medium ${!userAnswers.name[idx] ? 'text-slate-300 italic' : 'text-slate-700'}`}>
                           {userAnswers.name[idx] || '(未作答)'}
                         </div>
@@ -1473,7 +1473,7 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
             <>
               <div className="mb-4 text-sm text-slate-500">
                 共 <span className="font-bold text-slate-700">{filteredCards.length}</span> 个药物
-                {searchQuery && <span> · 搜索结果</span>}
+                {searchQuery && <span>（搜索结果）</span>}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredCards.map(card => {
@@ -1609,10 +1609,10 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
 const everyCard = [...cardData, ...nonMedData];
 
 function ReviewInfo({ label, record }) {
-  if (record?.nextReviewAt == null) return <p className="text-sm text-slate-500 mt-2">{label} · {record?.learningStage ? '学习中' : '未练习'}</p>;
+  if (record?.nextReviewAt == null) return <p className="text-sm text-slate-500 mt-2">{label} {record?.learningStage ? '学习中' : '未练习'}</p>;
   const when = new Date(record.nextReviewAt).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' });
   return <p className="text-sm text-purple-800 mt-2">
-    {label && <strong>{label} · </strong>}下次复习 {when} · 难度 {difficulty(record)} · 连续答对 {record.correctStreak} 次
+    {label && <strong>{label} </strong>}下次复习 {when}，难度 {difficulty(record)}，连续答对 {record.correctStreak} 次
   </p>;
 }
 
@@ -1630,7 +1630,7 @@ function App() {
   const [storageError, setStorageError] = useState(false);
   const [currentMajor, setCurrentMajor] = useStored('drug_cards_major', 'med', setStorageError);
   const [display, setDisplay] = useStored('drug_cards_realistic', false, setStorageError, imageOptions);
-  const displayLabel = [display.monochrome && '黑白', display.randomRotation && '旋转'].filter(Boolean).join(' · ');
+  const displayLabel = [display.monochrome && '黑白', display.randomRotation && '旋转'].filter(Boolean).join(' ');
   const [enableBreaks, setEnableBreaks] = useStored('enable_breaks', true, setStorageError);
   const [disabledDrugs, setDisabledDrugs] = useStored('drug_cards_disabled', [], setStorageError);
   const [progress, setProgress] = useStored('drug_cards_progress', {}, setStorageError, data => migrate(data, Date.now(), everyCard));

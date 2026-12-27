@@ -298,7 +298,7 @@ export function Palette({ api, panel, onClose }) {
               ['4 / 5', '实楔键、虚楔键'],
               ['6 / 7 / 8', '苯环、六元环、五元环'],
               ['V / E / Z', '选择、橡皮擦、碳链'],
-              ['C N O S F · L R', '切换元素，L 为氯，R 为溴'],
+              ['C N O S F L R', '切换元素，L 为氯，R 为溴'],
               ['0 / Esc', '适应画布、返回单键'],
               ['Ctrl / ⌘ + Z', '撤销，配合 Shift 重做'],
               ['Ctrl / ⌘ + C 或 V', '复制或粘贴 SMILES（替换画布）'],
