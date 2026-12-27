@@ -30,9 +30,9 @@ for (const { file, directory } of datasets) {
       continue;
     }
 
-    checkAsset(image, source);
     const name = image.slice(prefix.length).replace(/\.svg$/, '');
     for (const rotation of rotations) {
+      checkAsset(`${prefix}${name}${rotation}.svg`, source);
       checkAsset(`/assets/${directory}_mono/${name}${rotation}.svg`, source);
     }
   }

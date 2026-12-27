@@ -4,6 +4,8 @@ import { KEY_POINTS_DB } from './keyPointsData';
 import cardData from './data.json';
 import nonMedData from './非药化专业.json';
 import './index.css';
+import { imageOptions, pickRotation, structureImage } from './imageOptions';
+import { ImageMenu, ImageSettings } from './ImageSettings';
 import { gradeName, generateOptions, examPool, createExam, readExam } from './questions';
 import { classicKey, difficulty, due, learned, migrate, Rating, recordAnswer, reviewKey, reviewQueue, selectCards, startOfDay } from './review';
 import { RatingButtons } from './ReviewCards';
@@ -185,36 +187,16 @@ function DataManagementModal({ isOpen, onClose, onImport, onUndo, onExport, enab
 }
 
 // --- Component: MainMenu ---
-function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, realisticMode, onToggleRealisticMode, onOpenSettings, newVersion }) {
+function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, display, setDisplay, onOpenSettings, newVersion }) {
   const [isRandom, setIsRandom] = useState(false);
   const [selectedChapter, setSelectedChapter] = useState('all');
   const [showChapterDropdown, setShowChapterDropdown] = useState(false);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 flex flex-col items-center justify-center px-4 pb-6 pt-20 sm:px-6 sm:pt-24">
-      {/* Realistic Mode Toggle - Top Left */}
-      <div className="absolute top-4 left-3 sm:top-6 sm:left-6">
-        <button
-          onClick={onToggleRealisticMode}
-          className={`flex items-center gap-1 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all border shadow-sm ${realisticMode
-            ? 'bg-amber-500 text-white border-amber-600 shadow-amber-200'
-            : 'bg-white/50 backdrop-blur-sm text-slate-500 border-slate-200 hover:text-amber-600 hover:border-amber-300'
-            }`}
-        >
-          <Exam size={20} weight={realisticMode ? 'fill' : 'regular'} />
-          <span>拟真模式{realisticMode && <span className="hidden sm:inline"> ON</span>}</span>
-        </button>
-        {realisticMode && (
-          <div className="hidden sm:block mt-2 text-xs text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
-            ✓ 黑白图像 + 随机旋转
-          </div>
-        )}
-      </div>
-
-
-
-      {/* Settings Button */}
-      <div className="absolute top-4 right-3 sm:top-6 sm:right-6 flex items-center gap-1 sm:gap-3">
+      <div className="absolute z-20 top-4 inset-x-3 sm:top-6 sm:inset-x-6 flex items-center gap-1 sm:gap-3">
+        <ImageMenu value={display} onChange={setDisplay} />
+        <div className="flex-1" />
         <div className="flex bg-white/50 backdrop-blur-sm p-1 rounded-xl border border-slate-200 shadow-sm">
           <button
             onClick={() => onSwitchMajor('med')}
@@ -232,7 +214,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
 
         <button
           onClick={onOpenSettings}
-          className="p-3 bg-white/50 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
+          className="p-2.5 sm:p-3 bg-white/50 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
           title="设置" aria-label="设置"
         >
           <Gear size={24} weight="fill" />
@@ -330,7 +312,7 @@ function MainMenu({ onSelectMode, stats, currentMajor, onSwitchMajor, chapters, 
 
 
 // --- Component: Quiz View ---
-function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePath, imageRotation = 0 }) {
+function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePath }) {
   const [selected, setSelected] = useState(null);
   const [answered, setAnswered] = useState(false);
   const [hoveredOption, setHoveredOption] = useState(null);
@@ -384,7 +366,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
                 // 看结构选药名：显示结构，隐藏药名
                 <>
                   <div className="w-full h-56 flex items-center justify-center p-4 bg-slate-50 rounded-2xl mb-4">
-                    <img src={getImagePath ? getImagePath(card.image, imageRotation) : card.image} alt="Structure" className="max-w-full max-h-full object-contain" />
+                    <img src={getImagePath(card.image)} alt="Structure" className="max-w-full max-h-full object-contain" />
                   </div>
                   <h3 className="text-center text-slate-500 font-medium">请根据上方结构选择正确的药物名称</h3>
                 </>
@@ -401,7 +383,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
             // After answering: show full details for hovered/correct card
             <>
               <div className="w-full h-56 shrink-0 flex items-center justify-center p-4 bg-slate-50 rounded-2xl mb-4 relative">
-                <img src={getImagePath ? getImagePath(displayCard.image, imageRotation) : displayCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
+                <img src={getImagePath(displayCard.image)} alt="Structure" className="max-w-full max-h-full object-contain" />
                 {hoveredOption && hoveredOption.id !== card.id && (
                   <div className="absolute top-2 right-2 bg-rose-500 text-white text-xs px-2 py-1 rounded">干扰项</div>
                 )}
@@ -444,7 +426,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
                   ) : (
                     <>
                       <div className="w-full h-32 flex items-center justify-center">
-                        <img src={getImagePath ? getImagePath(opt.image, imageRotation) : opt.image} className="max-w-full max-h-full object-contain" alt="" />
+                        <img src={getImagePath(opt.image)} className="max-w-full max-h-full object-contain" alt="" />
                       </div>
                       {answered && (
                         <div className="text-xs font-bold text-slate-500 mt-1">{opt.cn}</div>
@@ -480,7 +462,7 @@ function QuizView({ card, mode, onAnswer, options, onNext, progress, getImagePat
 
 // --- Component: Learning Flow ---
 // --- Component: Learning Flow ---
-function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updateProgress, initialReviewMode = false, getImagePath, realisticMode, enableBreaks = true, onFetchMore }) {
+function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updateProgress, initialReviewMode = false, display, enableBreaks = true, onFetchMore }) {
   const [cards, setCards] = useState(initialCards);
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentCard = cards[currentIndex];
@@ -489,8 +471,8 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
   // the first paint under a user's tap, especially when resuming a lapse.
   const quizOptions = useMemo(() => (tempStage === 'check' || tempStage === 1)
     ? [] : generateOptions(currentCard, optionPool), [currentCard, optionPool, tempStage]);
-  const imageRotation = useMemo(() => realisticMode ? Math.floor(Math.random() * 4) * 90 : 0,
-    [currentIndex, realisticMode]);
+  const imageRotation = useMemo(() => pickRotation(display.randomRotation), [currentIndex, display.randomRotation]);
+  const getImagePath = image => structureImage(image, imageRotation, display.monochrome);
   const [showInterimDetails, setShowInterimDetails] = useState(false);
   const [lastQuizResult, setLastQuizResult] = useState(null);
   const [rating, setRating] = useState(Rating.Good);
@@ -562,7 +544,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
   if (currentCard.direction === 'draw') {
     const key = reviewKey(currentCard, 'draw');
     return <DrawingTask key={key} mode="review" card={currentCard} record={progress[key]}
-      image={getImagePath(currentCard.image, imageRotation)}
+      image={getImagePath(currentCard.image)}
       onRate={grade => {
         updateProgress(key, { status: grade === Rating.Again ? 'unknown' : 'mastered', grade });
         handleNext();
@@ -583,7 +565,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
           </div>
           <div className="flex-grow flex flex-col md:flex-row p-6 gap-6 overflow-y-auto">
             <div className="w-full md:w-1/3 aspect-square bg-white rounded-xl border border-slate-100 p-4 flex items-center justify-center">
-              <img src={getImagePath ? getImagePath(currentCard.image, imageRotation) : currentCard.image} className="w-full h-full object-contain" />
+              <img src={getImagePath(currentCard.image)} className="w-full h-full object-contain" />
             </div>
             <div className="flex-1 space-y-4">
               <div>
@@ -629,7 +611,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
       <div className="flex flex-col items-center justify-center p-6 h-full">
         <div className="bg-white p-8 rounded-3xl shadow-xl max-w-2xl w-full text-center border border-indigo-50 flex flex-col items-center">
           <div className="w-full h-80 mb-6 bg-slate-50 rounded-xl flex items-center justify-center p-4">
-            <img src={getImagePath ? getImagePath(currentCard.image, imageRotation) : currentCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
+            <img src={getImagePath(currentCard.image)} alt="Structure" className="max-w-full max-h-full object-contain" />
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-6">看结构，回忆药名</h2>
           <p className="mb-4 text-sm text-slate-500">答对但费力选「困难」，答错选「忘记了」。</p>
@@ -659,7 +641,6 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
         onNext={handleManualNext}
         progress={0}
         getImagePath={getImagePath}
-        imageRotation={imageRotation}
       />
     );
   }
@@ -669,7 +650,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
       <div className="flex flex-col items-center justify-center p-6 h-full">
         <div className="bg-white p-8 rounded-3xl shadow-xl max-w-2xl w-full text-center border border-indigo-50 flex flex-col items-center">
           <div className="w-full h-80 mb-6 bg-slate-50 rounded-xl flex items-center justify-center p-4">
-            <img src={getImagePath ? getImagePath(currentCard.image, imageRotation) : currentCard.image} alt="Structure" className="max-w-full max-h-full object-contain" />
+            <img src={getImagePath(currentCard.image)} alt="Structure" className="max-w-full max-h-full object-contain" />
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-6">这个药物结构熟悉吗？</h2>
           <div className="grid grid-cols-2 gap-4">
@@ -701,7 +682,6 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
         onNext={handleManualNext}
         progress={2}
         getImagePath={getImagePath}
-        imageRotation={imageRotation}
       />
     );
   }
@@ -718,7 +698,6 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
       onNext={handleManualNext}
       progress={0}
       getImagePath={getImagePath}
-      imageRotation={imageRotation}
     />
   );
 }
@@ -906,7 +885,7 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
   const [selectedChapters, setSelectedChapters] = useState([]);
   const [nameQuestionCount, setNameQuestionCount] = useState(10);
   const [structureQuestionCount, setStructureQuestionCount] = useState(5);
-  const [useRealisticMode, setUseRealisticMode] = useState(true);
+  const [examDisplay, setExamDisplay] = useState(() => imageOptions(true));
   const [onlyMaster, setOnlyMaster] = useState(false);
 
   const [draft] = useState(() => {
@@ -934,14 +913,14 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
   const handleStart = () => {
     if (!canStart) return;
     if (draft && !window.confirm('新考试将替换上次未完成的试卷，继续吗？')) return;
-    onStartExam(createExam(pool, { nameQuestionCount, structureQuestionCount, useRealisticMode }));
+    onStartExam(createExam(pool, { nameQuestionCount, structureQuestionCount, imageOptions: examDisplay }));
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 to-purple-100 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-rose-50 to-purple-100 flex flex-col items-center justify-center p-3 sm:p-6">
       <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-100">
         {/* Header */}
-        <div className="bg-gradient-to-r from-rose-500 to-purple-600 p-6 text-white">
+        <div className="bg-gradient-to-r from-rose-500 to-purple-600 p-4 sm:p-6 text-white">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
               <Exam size={28} weight="fill" />
@@ -953,7 +932,7 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
           </div>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
           {/* 章节选择 */}
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -987,8 +966,8 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
             </button>
           )}
           {/* 题目设置 */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-50 rounded-xl p-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
+            <div className="bg-slate-50 rounded-xl p-2 sm:p-4">
               <label className="block text-sm font-bold text-slate-700 mb-2">
                 📝 写药名题
               </label>
@@ -1007,7 +986,7 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
               <p className="text-xs text-indigo-500 mt-1">可用: {availableStats.allCount} 个</p>
             </div>
 
-            <div className="bg-slate-50 rounded-xl p-4">
+            <div className="bg-slate-50 rounded-xl p-2 sm:p-4">
               <label className="block text-sm font-bold text-slate-700 mb-2">
                 ✏️ 写结构题
               </label>
@@ -1044,25 +1023,16 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
             </div>
           </label>
 
-          {/* 拟真模式 */}
-          <label className="flex items-center gap-3 p-4 bg-amber-50 rounded-xl cursor-pointer border border-amber-100">
-            <input
-              type="checkbox"
-              checked={useRealisticMode}
-              onChange={(e) => setUseRealisticMode(e.target.checked)}
-              className="w-5 h-5 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
-            />
-            <div>
-              <span className="font-bold text-amber-800">启用拟真模式</span>
-              <p className="text-xs text-amber-600">黑白图像 + 随机旋转，模拟真实考场</p>
-            </div>
-          </label>
+          <section aria-label="考试拟真模式" className="px-4 pt-3 bg-amber-50 rounded-xl border border-amber-100">
+            <h3 className="font-bold text-amber-900">拟真模式</h3>
+            <ImageSettings value={examDisplay} onChange={setExamDisplay} />
+          </section>
 
           {/* 操作按钮 */}
           <div className="flex gap-3">
             <button
               onClick={onExit}
-              className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
+              className="px-5 sm:flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition"
             >
               返回
             </button>
@@ -1083,9 +1053,9 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, onExit, 
 }
 
 // --- Component: Exam Test View (模拟考试执行) ---
-function ExamTestView({ allCards, config, getImagePath, storageKey, onExit }) {
+function ExamTestView({ allCards, config, storageKey, onExit }) {
   // The draft owns the question IDs and rotations. Re-renders never redraw the paper.
-  const { useRealisticMode } = config;
+  const { monochrome } = config.imageOptions;
   const cards = new Map(allCards.map(c => [c.id, c]));
   const nameQuestions = config.name.map(({ id, rotation }) => ({ ...cards.get(id), rotation }));
   const structureQuestions = config.structure.map(id => cards.get(id));
@@ -1188,7 +1158,7 @@ function ExamTestView({ allCards, config, getImagePath, storageKey, onExit }) {
                       <span className="text-sm text-slate-400 w-6">{idx + 1}.</span>
                       <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center border border-slate-200 flex-shrink-0">
                         <img
-                          src={useRealisticMode ? getImagePath(q.image, q.rotation, true) : q.image}
+                          src={structureImage(q.image, q.rotation, monochrome)}
                           alt=""
                           className="max-w-full max-h-full object-contain"
                         />
@@ -1302,7 +1272,7 @@ function ExamTestView({ allCards, config, getImagePath, storageKey, onExit }) {
 
               <div className="bg-slate-50 rounded-2xl p-6 mb-6 flex items-center justify-center min-h-[250px]">
                 <img
-                  src={useRealisticMode ? getImagePath(currentQuestion.image, currentQuestion.rotation, true) : currentQuestion.image}
+                  src={structureImage(currentQuestion.image, currentQuestion.rotation, monochrome)}
                   alt="Drug Structure"
                   className="max-w-full max-h-[220px] object-contain"
                 />
@@ -1659,7 +1629,8 @@ function useStored(key, fallback, reportFailure, transform = value => value) {
 function App() {
   const [storageError, setStorageError] = useState(false);
   const [currentMajor, setCurrentMajor] = useStored('drug_cards_major', 'med', setStorageError);
-  const [realisticMode, setRealisticMode] = useStored('drug_cards_realistic', false, setStorageError);
+  const [display, setDisplay] = useStored('drug_cards_realistic', false, setStorageError, imageOptions);
+  const displayLabel = [display.monochrome && '黑白', display.randomRotation && '旋转'].filter(Boolean).join(' · ');
   const [enableBreaks, setEnableBreaks] = useStored('enable_breaks', true, setStorageError);
   const [disabledDrugs, setDisabledDrugs] = useStored('drug_cards_disabled', [], setStorageError);
   const [progress, setProgress] = useStored('drug_cards_progress', {}, setStorageError, data => migrate(data, Date.now(), everyCard));
@@ -1689,37 +1660,6 @@ function App() {
       window.removeEventListener('focus', refresh);
     };
   }, [now, progress]);
-
-  // Helper: Get image path based on realistic mode (with random rotation suffix)
-  const getImagePath = useCallback((imagePath, rotation = null, mono = realisticMode) => {
-    if (mono && imagePath) {
-      // 处理药化专业图片目录
-      if (imagePath.includes('/assets/images/')) {
-        let monoPath = imagePath.replace('/assets/images/', '/assets/images_mono/');
-
-        // 添加旋转后缀 (如果指定了旋转角度)
-        if (rotation && rotation !== 0) {
-          // /assets/images_mono/Drug.svg -> /assets/images_mono/Drug_r90.svg
-          monoPath = monoPath.replace('.svg', `_r${rotation}.svg`);
-        }
-
-        return monoPath;
-      }
-
-      // 处理非药化专业图片目录
-      if (imagePath.includes('/assets/images_non_med/')) {
-        let monoPath = imagePath.replace('/assets/images_non_med/', '/assets/images_non_med_mono/');
-
-        // 添加旋转后缀 (如果指定了旋转角度)
-        if (rotation && rotation !== 0) {
-          monoPath = monoPath.replace('.svg', `_r${rotation}.svg`);
-        }
-
-        return monoPath;
-      }
-    }
-    return imagePath;
-  }, [realisticMode]);
 
   // Data State
   const allCards = useMemo(() => {
@@ -1781,7 +1721,8 @@ function App() {
     if (reviewWeakness) cards = cards.filter(c => progress[classicKey(c)]?.status === 'unknown');
 
     if (cards.length > 0) {
-      const shuffled = [...cards].sort(() => Math.random() - 0.5);
+      const shuffled = [...cards].sort(() => Math.random() - 0.5)
+        .map(card => ({ ...card, image: structureImage(card.image, pickRotation(display.randomRotation), display.monochrome) }));
       setFilteredCards(shuffled);
       setCurrentIndex(0);
       resetCardState();
@@ -1789,7 +1730,7 @@ function App() {
       setFilteredCards([]);
     }
     return cancelPending;
-  }, [allCards, selectedChapter, studyMode, reviewWeakness, disabledDrugs, currentView, resetCardState, cancelPending]);
+  }, [allCards, selectedChapter, studyMode, reviewWeakness, disabledDrugs, currentView, resetCardState, cancelPending, display]);
 
   const currentCard = filteredCards[currentIndex];
 
@@ -1833,7 +1774,7 @@ function App() {
     drawDue: selectCards(allCards, progress, disabledDrugs, 'review', now, { direction: 'draw' }).length,
   };
 
-  const updates = useUpdates([progress, disabledDrugs, currentMajor, realisticMode, enableBreaks], storageError);
+  const updates = useUpdates([progress, disabledDrugs, currentMajor, display, enableBreaks], storageError);
 
   const toggleDrug = (id) => {
     setDisabledDrugs(prev => {
@@ -1855,7 +1796,7 @@ function App() {
       backupData.disabledDrugs = disabledDrugs;
       backupData.preferences = {
         currentMajor,
-        realisticMode,
+        imageOptions: display,
         enableBreaks,
         autoUpdate: updates.enabled,
       };
@@ -1904,7 +1845,8 @@ function App() {
       const prefs = data.preferences ?? {};
       if (prefs.currentMajor) setCurrentMajor(prefs.currentMajor);
       if ('enableBreaks' in prefs) setEnableBreaks(prefs.enableBreaks);
-      if ('realisticMode' in prefs) setRealisticMode(prefs.realisticMode);
+      const importedDisplay = imageOptions(prefs.imageOptions ?? prefs.realisticMode);
+      if (importedDisplay) setDisplay(importedDisplay);
       if ('autoUpdate' in prefs) updates.changeEnabled(prefs.autoUpdate);
       setShowSettingsModal(false);
       alert('数据已恢复。');
@@ -2040,8 +1982,8 @@ function App() {
           currentMajor={currentMajor}
           onSwitchMajor={setCurrentMajor}
           chapters={chapters}
-          realisticMode={realisticMode}
-          onToggleRealisticMode={() => setRealisticMode(prev => !prev)}
+          display={display}
+          setDisplay={setDisplay}
           newVersion={updates.available}
           onOpenSettings={() => setShowSettingsModal(true)}
         />
@@ -2080,7 +2022,6 @@ function App() {
       <ExamTestView
         allCards={optionPool}
         config={examConfig}
-        getImagePath={getImagePath}
         storageKey={`drug_cards_exam_${currentMajor}`}
         onExit={() => {
           setExamConfig(null);
@@ -2161,7 +2102,7 @@ function App() {
           <button onClick={() => setCurrentView('home')} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full"><CaretLeft size={24} /></button>
           <div className="flex items-center gap-2">
             <h1 className="font-bold text-slate-700">顺序学习</h1>
-            {realisticMode && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">拟真</span>}
+            {displayLabel && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">{displayLabel}</span>}
           </div>
           <div className="w-10"></div>
         </header>
@@ -2172,8 +2113,7 @@ function App() {
             progress={progress}
             updateProgress={updateProgress}
             onExit={() => setCurrentView('home')}
-            getImagePath={getImagePath}
-            realisticMode={realisticMode}
+            display={display}
             enableBreaks={enableBreaks}
             onFetchMore={handleFetchMore}
           />
@@ -2189,7 +2129,7 @@ function App() {
           <button onClick={() => setCurrentView('home')} className="p-2 text-slate-500 hover:bg-slate-100 rounded-full"><CaretLeft size={24} /></button>
           <div className="flex items-center gap-2">
             <h1 className="font-bold text-slate-700">深度复习</h1>
-            {realisticMode && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">拟真</span>}
+            {displayLabel && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">{displayLabel}</span>}
           </div>
           <div className="w-10"></div>
         </header>
@@ -2201,8 +2141,7 @@ function App() {
             initialReviewMode={true}
             updateProgress={updateProgress}
             onExit={() => setCurrentView('home')}
-            getImagePath={getImagePath}
-            realisticMode={realisticMode}
+            display={display}
             enableBreaks={enableBreaks}
           // Review mode currently doesn't support infinite fetch as it loads all due cards at once.
           // But we pass it just in case we want to support it later or if logic changes.

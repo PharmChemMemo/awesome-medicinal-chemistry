@@ -8,6 +8,70 @@ const server=http.createServer((req,res)=>{
  const type={'.js':'application/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp','.png':'image/png'}[path.extname(name)]||'application/octet-stream';
  res.writeHead(200,{'content-type':type,'Cache-Control':'no-store'});res.end(fs.readFileSync(name));
 });
+async function checkImageSettings(browser, base, errors) {
+ const page = await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
+ page.setDefaultTimeout(7000);
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('dialog',d=>d.accept());
+ const menu = page.getByRole('button',{name:'拟真模式',exact:true});
+ const mono = page.getByRole('switch',{name:'黑白图像'});
+ const rotate = page.getByRole('switch',{name:'随机旋转'});
+ const exam = page.getByRole('button',{name:/模拟考试/});
+ const fits = async () => {
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   for (const control of [mono, rotate]) {
+     const box = await control.boundingBox();
+     assert(box && box.x>=0 && box.x+box.width<=page.viewportSize().width);
+     assert((await control.locator('..').boundingBox()).height>=44);
+   }
+ };
+ await page.goto(base);
+ await menu.waitFor();
+ await page.evaluate(()=>localStorage.setItem('drug_cards_realistic','true'));
+ await page.reload();
+ await menu.tap();
+ assert(await mono.isChecked() && await rotate.isChecked());
+ for(const [width,height] of [[320,568],[375,812],[390,844],[844,390],[320,568]]) {
+   await page.setViewportSize({width,height});
+   await fits();
+ }
+ await mono.tap();
+ assert(!await mono.isChecked() && await rotate.isChecked());
+ await page.reload();
+ await menu.tap();
+ assert(!await mono.isChecked() && await rotate.isChecked());
+ await page.keyboard.press('Escape');
+ await mono.waitFor({state:'hidden'});
+
+ for (const monochrome of [false,true]) {
+   for (const randomRotation of [false,true]) {
+     await exam.tap();
+     await fits();
+     assert(await mono.isChecked() && await rotate.isChecked());
+     if (!monochrome) await mono.tap();
+     if (!randomRotation) await rotate.tap();
+     await page.getByRole('button',{name:'全选',exact:true}).tap();
+     // Force a non-zero angle so the color-only and rotation-only cases are distinct.
+     await page.evaluate(()=>{Math.random=()=>0.4});
+     await page.getByRole('button',{name:/开始考试/}).tap();
+     const image = page.getByAltText('Drug Structure');
+     const src = await image.getAttribute('src');
+     assert.equal(src.includes('/images_mono/'),monochrome,src);
+     assert.equal(src.endsWith('_r90.svg'),randomRotation,src);
+     await image.evaluate(img=>img.decode());
+     await page.reload();
+     await exam.tap();
+     await page.getByRole('button',{name:/继续上次考试/}).tap();
+     assert.equal(await image.getAttribute('src'),src);
+     await page.reload();
+   }
+ }
+ await menu.tap();
+ assert(!await mono.isChecked() && await rotate.isChecked());
+ await page.close();
+ console.log('OK mobile display controls, legacy settings, four exam combinations and stable resume');
+}
+
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/';
@@ -251,6 +315,7 @@ const server=http.createServer((req,res)=>{
  await fresh.locator('input[type=file]').waitFor({state:'detached',timeout:5000});
  assert.deepEqual(await fresh.evaluate(()=>JSON.parse(localStorage.drug_cards_progress)),updated);
  console.log('OK independent drawing, timed due refresh, old name schedule and backup round trip');
+ await checkImageSettings(b,base,errors);
  await require('./sketch.browser.cjs')(b,base,errors);
  assert.deepEqual(errors,[]);
  } finally {await b.close()}
