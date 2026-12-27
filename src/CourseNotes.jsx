@@ -64,6 +64,15 @@ export function DrugPoints({ card, showTopics = true }) {
       {points.map((point, i) => <div key={i}>{point}</div>)}
       {!!note?.missing.length && <div className="text-xs text-amber-800">待补充 · {note.missing.join('、')}</div>}
       {note && <Sources sources={note.sources} />}
+      {note?.references && (
+        <div className="flex flex-wrap gap-2 text-xs text-neutral-500">
+          参考资料
+          {note.references.map(ref => (
+            <a key={ref.url} href={ref.url} target="_blank" rel="noopener noreferrer"
+              className="text-teal-800 underline underline-offset-2">{ref.name}</a>
+          ))}
+        </div>
+      )}
       {note && showTopics && <ChapterTopics key={card.id} id={card.id} />}
     </div>
   );
@@ -112,7 +121,8 @@ export function CourseNotes({ navigate }) {
         </select>
         <select className={control} aria-label="筛选知识点" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="">全部要求</option>
-          {['掌握', '熟悉', '了解', '待核对'].map(label => <option key={label}>{label}</option>)}
+          {['掌握', '熟悉', '了解'].map(label => <option key={label}>{label}</option>)}
+          {Object.keys(reviews).length > 0 && <option>待核对</option>}
         </select>
         <label className={control + ' flex items-center gap-2 col-span-2 sm:col-span-1 focus-within:border-teal-700'}>
           <MagnifyingGlass size={18} className="text-neutral-500 shrink-0" aria-hidden="true" />

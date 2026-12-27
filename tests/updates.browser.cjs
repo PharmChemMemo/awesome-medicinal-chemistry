@@ -266,10 +266,12 @@ async function checkImageSettings(browser, base, errors) {
  await ui.getByText('70 个专题 · 116 种药物').waitFor();
  await ui.getByText('苗头、先导与候选化合物',{exact:true}).click();
  await ui.getByText(/苗头化合物（hit）/).waitFor();
- await ui.getByLabel('筛选知识点').selectOption('待核对');
- await ui.getByText('0 个专题 · 6 种药物').waitFor();
+ assert.equal(await ui.getByLabel('筛选知识点').locator('option').filter({hasText:'待核对'}).count(),0);
+ await ui.getByLabel('筛选知识点').selectOption('熟悉');
+ await ui.getByLabel('搜索知识点').fill('萘丁美酮');
  await ui.locator('summary').filter({hasText:'萘丁美酮'}).click();
- await ui.getByText(/第八章未见专条/).waitFor();
+ await ui.getByText(/6-MNA/).waitFor();
+ await ui.getByRole('link',{name:'DailyMed · Nabumetone'}).waitFor();
  await ui.getByRole('button',{name:'重置筛选'}).click();
  await ui.getByLabel('搜索知识点').fill('aspirin');
  await ui.getByText('0 个专题 · 1 种药物').waitFor();
