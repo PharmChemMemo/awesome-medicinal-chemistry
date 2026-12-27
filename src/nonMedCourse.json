@@ -2009,13 +2009,21 @@
       "en": "Nabumetone",
       "chapter": "第八章 解热镇痛药、非甾体抗炎药和抗痛风药",
       "type": "familiarize",
-      "coverage": "review",
+      "coverage": "notes",
       "level": "熟悉",
       "calendarName": "萘丁美酮",
-      "points": [],
+      "points": [
+        "【熟悉】【结构】萘环上有甲氧基和丁酮侧链，原药不含游离羧基。",
+        "【熟悉】【代谢】非酸性前药，在肝内转化为有活性的 6-甲氧基-2-萘乙酸（6-MNA）。",
+        "【熟悉】【用途】非甾体抗炎药，用于缓解骨关节炎和类风湿关节炎的疼痛与炎症。"
+      ],
       "sources": [],
-      "missing": [
-        "用途"
+      "missing": [],
+      "references": [
+        {
+          "name": "DailyMed · Nabumetone",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=455c9992-39a0-4353-a121-57e700c77942"
+        }
       ]
     },
     "fam-Ch8-Fenoprofen": {
@@ -3060,12 +3068,12 @@
       "en": "Sultamicillin",
       "chapter": "第十章 抗生素类药物",
       "type": "familiarize",
-      "coverage": "partial",
+      "coverage": "notes",
       "level": "熟悉",
       "calendarName": "舒他西林",
       "points": [
-        "【熟悉】【结构】氨苄西林与舒巴坦的羧基经亚甲基桥形成双酯。",
-        "【熟悉】【用途】口服互为载体的前药，水解释放抗菌药和酶抑制剂。"
+        "【熟悉】【结构】氨苄西林和舒巴坦的羧基通过亚甲基形成双酯。识图时找两个 β-内酰胺环和中间的 –C(=O)–O–CH₂–O–C(=O)–。",
+        "【熟悉】【用途】口服孪药，吸收时水解释放等摩尔的氨苄西林和舒巴坦。前者抗菌，后者抑制 β-内酰胺酶。"
       ],
       "sources": [
         {
@@ -3083,20 +3091,41 @@
           "display": "73"
         }
       ],
-      "missing": []
+      "missing": [],
+      "references": [
+        {
+          "name": "辉瑞 · Unasyn",
+          "url": "https://labeling.pfizer.com/ShowLabeling.aspx?id=13997"
+        },
+        {
+          "name": "PubChem · 444022",
+          "url": "https://pubchem.ncbi.nlm.nih.gov/compound/444022"
+        }
+      ]
     },
     "fam-Ch10-Tazobactam": {
       "cn": "他唑巴坦",
       "en": "Tazobactam",
       "chapter": "第十章 抗生素类药物",
       "type": "familiarize",
-      "coverage": "review",
+      "coverage": "notes",
       "level": "熟悉",
       "calendarName": "他唑巴坦",
-      "points": [],
+      "points": [
+        "【熟悉】【结构】青霉烷砜骨架，保留 β-内酰胺环。与舒巴坦相比，一个甲基换成了 1,2,3-三唑甲基。",
+        "【熟悉】【用途】β-内酰胺酶抑制剂，常与哌拉西林合用，保护哌拉西林免受部分 β-内酰胺酶水解。"
+      ],
       "sources": [],
-      "missing": [
-        "用途"
+      "missing": [],
+      "references": [
+        {
+          "name": "DailyMed · Zosyn",
+          "url": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8db6bd91-2106-4bfd-8cc8-38aaf1e18d17"
+        },
+        {
+          "name": "CAS · 89786-04-9",
+          "url": "https://commonchemistry.cas.org/detail?cas_rn=89786-04-9"
+        }
       ]
     },
     "fam-Ch10-Tetracycline": {
@@ -3649,14 +3678,14 @@
       "en": "Ribavirin",
       "chapter": "第十一章-2 抗病毒药",
       "type": "master",
-      "coverage": "partial",
+      "coverage": "notes",
       "level": "掌握",
       "calendarName": "利巴韦林",
       "points": [
-        "【掌握】【结构】1,2,4-三唑-3-甲酰胺与β-D-核糖相连，属核苷类似物。",
-        "【掌握】【性质】从结构看，核糖的多个羟基和甲酰胺基使分子极性较强。",
-        "【掌握】【机制】磷酸化后可干扰鸟嘌呤核苷酸的生成。",
-        "【掌握】【用途】课件列为广谱抗病毒药，体外活性举例不等同于临床适应证。"
+        "【掌握】【结构】1,2,4-三唑-3-甲酰胺与 β-D-核糖相连。按结构归为核苷类似物。",
+        "【掌握】【性质】核糖含多个羟基，三唑环上有甲酰胺，分子极性较强。",
+        "【掌握】【机制】在细胞内发生磷酸化，单磷酸代谢物可抑制 IMP 脱氢酶，减少鸟嘌呤核苷酸的合成。",
+        "【掌握】【用途】抗病毒药。易混点是三唑环取代了天然碱基，但仍保留核糖。"
       ],
       "sources": [
         {
@@ -3668,7 +3697,17 @@
           "display": "33–34"
         }
       ],
-      "missing": []
+      "missing": [],
+      "references": [
+        {
+          "name": "DailyMed · Ribavirin",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=14d74b63-34ca-4897-bfdd-3e3952ab6088"
+        },
+        {
+          "name": "作用机制综述",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3099343/"
+        }
+      ]
     },
     "mas-Ch11-2-Zidovudine": {
       "cn": "齐多夫定",
@@ -3751,11 +3790,23 @@
       "en": "Cytarabine",
       "chapter": "第十一章-2 抗病毒药",
       "type": "familiarize",
-      "coverage": "review",
+      "coverage": "notes",
       "level": "熟悉",
       "calendarName": "阿糖胞苷",
-      "points": [],
+      "points": [
+        "【熟悉】【结构】阿糖胞苷（Ara-C）由胞嘧啶与 β-D-阿拉伯呋喃糖组成，碱基为单环。",
+        "【熟悉】【用途】嘧啶类抗代谢药，用于急性髓系白血病等的治疗。",
+        "【熟悉】【易混】教学日历列的是阿糖胞苷（Ara-C）。抗病毒课件第 25 页的阿糖腺苷（Ara-A，Vidarabine）含双环腺嘌呤，两者糖相同、碱基不同。"
+      ],
       "sources": [
+        {
+          "chapter": "第九章",
+          "pages": [
+            41,
+            45
+          ],
+          "display": "41、45"
+        },
         {
           "chapter": "第十一章-2",
           "pages": [
@@ -3767,9 +3818,16 @@
           "display": "9–10、25、36"
         }
       ],
-      "missing": [
-        "结构",
-        "用途"
+      "missing": [],
+      "references": [
+        {
+          "name": "NCI · Cytarabine",
+          "url": "https://www.cancer.gov/publications/dictionaries/cancer-drug/def/cytarabine"
+        },
+        {
+          "name": "NLM · Vidarabine",
+          "url": "https://www.ncbi.nlm.nih.gov/mesh/68014740"
+        }
       ]
     },
     "fam-Ch11-2-Ganciclovir": {
@@ -4652,14 +4710,17 @@
       "missing": []
     },
     "fam-Ch13-Fluocinonide": {
-      "cn": "氟轻松",
+      "cn": "醋酸氟轻松",
       "en": "Fluocinonide",
       "chapter": "第十三章 甾体激素类",
       "type": "familiarize",
-      "coverage": "review",
+      "coverage": "notes",
       "level": "熟悉",
       "calendarName": "氟轻松",
-      "points": [],
+      "points": [
+        "【熟悉】【结构】醋酸氟轻松（Fluocinonide）在 6、9 位各有一个氟，16、17 位形成环状缩酮。看 21 位的 –OCOCH₃ 可识别醋酸酯。",
+        "【熟悉】【用途】外用糖皮质激素，用于缓解对糖皮质激素敏感的皮肤病所致炎症和瘙痒。"
+      ],
       "sources": [
         {
           "chapter": "第十三章",
@@ -4672,17 +4733,18 @@
           "display": "12–13、62、67"
         }
       ],
-      "missing": [
-        "用途"
+      "missing": [],
+      "references": [
+        {
+          "name": "中国药典 · 醋酸氟轻松乳膏",
+          "url": "https://www.openphar.org/pharmacopoeia/chp/monographs/4934/"
+        },
+        {
+          "name": "DailyMed · Fluocinonide",
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6ae5147c-84c8-4fc8-9bfe-5489e856e890"
+        }
       ]
     }
   },
-  "reviewById": {
-    "fam-Ch8-Nabumetone": "第八章未见专条，结构来自项目 SMILES，具体用途待补。项目结构为带甲氧基的萘环连接–CH₂CH₂COCH₃，属于萘基丁酮衍生物。",
-    "fam-Ch10-Sultamicillin": "第十章第49页与第二章第73页均示共价双酯。项目 SMILES 以点号分隔两个组分，缺少亚甲基桥，结构图需核对。",
-    "fam-Ch10-Tazobactam": "第十章第48页为舒巴坦。此处仅按项目 SMILES 补记他唑巴坦的结构，具体用途待补。项目结构含青霉烷砜骨架及三唑甲基，保留β-内酰胺环。",
-    "mas-Ch11-2-Ribavirin": "课件第33、36页分在“非核苷类”下，但第33页结构含核糖及三唑碱基。按结构记为核苷类似物，课件分类待核。",
-    "fam-Ch11-2-Cytarabine": "日历、项目及课件提纲写阿糖胞苷，正文第25页的结构与名称为阿糖腺苷（Ara-A）。两者碱基不同。阿糖胞苷（Ara-C）的确切资料见第九章第41、45页。",
-    "fam-Ch13-Fluocinonide": "课件第12–13页仅列名。需先核对项目英文名与中文名的对应关系。项目中的 Fluocinonide 含6、9位氟、16,17位缩酮和21位乙酸酯。"
-  }
+  "reviewById": {}
 }

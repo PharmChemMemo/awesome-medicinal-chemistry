@@ -28,7 +28,23 @@ test('notes retain source pages and unresolved records are explicitly flagged', 
     if (note.coverage === 'review') assert.ok(reviews[id], id);
   }
   for (const item of [...chapters.flatMap(c => c.topics), ...Object.values(notes)]) {
-    if (item.coverage !== 'review') assert.ok(item.sources.length);
+    if (item.coverage !== 'review') assert.ok(item.sources.length || item.references?.length);
     for (const source of item.sources) assert.ok(source.chapter && source.display && source.pages.length);
   }
+});
+
+test('resolved course notes keep the correct drug identities and explicit distinctions', () => {
+  for (const id of ['fam-Ch8-Nabumetone', 'fam-Ch10-Sultamicillin', 'fam-Ch10-Tazobactam',
+    'mas-Ch11-2-Ribavirin', 'fam-Ch11-2-Cytarabine', 'fam-Ch13-Fluocinonide']) {
+    assert.equal(reviews[id], undefined);
+    assert.equal(notes[id].coverage, 'notes');
+    assert.ok(notes[id].references.some(ref => ref.url.startsWith('https://')));
+    assert.ok(notes[id].points.some(p => p.includes('【用途】')));
+  }
+  const ester = catalog.get('fam-Ch10-Sultamicillin').smiles;
+  assert.ok(!ester.includes('.') && ester.includes('C(=O)OCOC(=O)'));
+  assert.equal(catalog.get('fam-Ch13-Fluocinonide').cn, '醋酸氟轻松');
+  assert.equal(notes['fam-Ch13-Fluocinonide'].calendarName, '氟轻松');
+  assert.match(notes['mas-Ch11-2-Ribavirin'].points.join(''), /核苷类似物/);
+  assert.match(notes['fam-Ch11-2-Cytarabine'].points.join(''), /Ara-C.*Ara-A/);
 });
