@@ -86,9 +86,7 @@ function Comparison({ card, graph, image, points }) {
             <BookOpen size={18} />
             考点要求
           </summary>
-          {points.map((t, i) => (
-            <p key={i}>{t}</p>
-          ))}
+          <div className="px-2 py-1">{points}</div>
         </details>
       )}
     </div>

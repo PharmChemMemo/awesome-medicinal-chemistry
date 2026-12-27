@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import {
   BookOpen, Books, Brain, Cards, CaretDoubleLeft, CaretDoubleRight,
   CaretRight, ChartBar, Download, Exam, Gear, GithubLogo, GraduationCap,
-  House, List, MagnifyingGlass, Play, X, CalendarCheck, TextAa, PencilLine,
+  House, List, MagnifyingGlass, Notebook, Play, X, CalendarCheck, TextAa, PencilLine,
 } from '@phosphor-icons/react';
 import { ImageMenu } from './ImageSettings';
 import { due, learned, reviewKey, startOfDay } from './review';
@@ -24,13 +24,15 @@ const modes = [
   ['card', '经典模式', Cards, 'indigo'],
   ['exam', '模拟考试', Exam, 'coral'],
 ];
+const coursePage = ['course', '课程知识点', Notebook, 'jade'];
 const statsPage = ['stats', '学习统计', ChartBar, 'jade'];
 
 export function Workspace({ view, navigate, major, switchMajor, display, setDisplay,
   onSettings, newVersion, dueCount, children }) {
   const [compact, setCompact] = useState(false);
   const drawer = useRef(null);
-  const [, title, Icon, tone] = [...modes, statsPage].find(([id]) => id === view);
+  const pages = major === 'non-med' ? [...modes, coursePage] : modes;
+  const [, title, Icon, tone] = [...pages, statsPage].find(([id]) => id === view);
   const close = () => { if (drawer.current.open) drawer.current.close(); };
   const navItem = ([id, label, ModeIcon, color]) => (
     <button key={id} title={label} aria-label={label} aria-current={view === id ? 'page' : undefined}
@@ -48,7 +50,7 @@ export function Workspace({ view, navigate, major, switchMajor, display, setDisp
             {compact ? <CaretDoubleRight /> : <CaretDoubleLeft />}
           </button>}
       </div>
-      <nav aria-label="学习模式">{modes.map(navItem)}</nav>
+      <nav aria-label="学习模式">{pages.map(navItem)}</nav>
       <div className="rail-tools">
         {navItem(statsPage)}
         <label title="切换专业">
@@ -80,7 +82,7 @@ export function Workspace({ view, navigate, major, switchMajor, display, setDisp
           <h1><Icon size={25} className={tone} weight="duotone" aria-hidden="true" />{title}</h1>
           <span className="major"><i className="dot" />{major === 'med' ? '药化专业' : '非药化专业'}</span>
           <div className="work-actions">
-            {view !== 'exam' && <ImageMenu value={display} onChange={setDisplay} />}
+            {view !== 'exam' && view !== 'course' && <ImageMenu value={display} onChange={setDisplay} />}
             {view === 'home' && <button className="primary" onClick={() => navigate('learning-setup')}>
               <Play weight="fill" size={16} />开始学习
             </button>}

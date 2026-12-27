@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { CaretLeft, CaretRight, WarningCircle, Flask, X, ArrowCounterClockwise, CheckCircle, XCircle, Eye, BookOpen, ListChecks, MagnifyingGlass, Gear, Upload } from '@phosphor-icons/react';
-import { KEY_POINTS_DB } from './keyPointsData';
+import { AnswerNotes, CourseNotes, DrugPoints, pointsFor } from './CourseNotes';
 import cardData from './data.json';
 import nonMedData from './非药化专业.json';
 import './index.css';
@@ -83,9 +83,9 @@ const generateLearningBatch = (allCards, progress, orderMode = 'sequential', bat
 };
 
 const getEfficacyDescription = (card) => {
-  const points = KEY_POINTS_DB[card.en] || KEY_POINTS_DB[card.cn];
+  const points = pointsFor(card);
   if (points) {
-    const clinical = points.find(p => p.includes('【临床】') || p.includes('【作用】'));
+    const clinical = points.find(p => p.includes('【用途】') || p.includes('【临床】') || p.includes('【作用】'));
     if (clinical) return clinical.replace(/^(【[^】]+】)+/, '').trim();
     const first = points[0];
     if (first && !first.startsWith("【结构】")) return first.replace(/【.*?】/, '').trim();
@@ -430,6 +430,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
   if (currentCard.direction === 'draw') {
     const key = reviewKey(currentCard, 'draw');
     return <DrawingTask key={key} mode="review" card={currentCard} record={progress[key]}
+      points={<DrugPoints card={currentCard} />}
       image={getImagePath(currentCard.image)}
       onRate={grade => {
         updateProgress(key, { status: grade === Rating.Again ? 'unknown' : 'mastered', grade });
@@ -456,11 +457,7 @@ function LearningFlow({ cards: initialCards, optionPool, progress, onExit, updat
             <div className="flex-1 space-y-4">
               <div>
                 <h4 className="font-semibold text-teal-600 mb-2 flex items-center gap-2"><BookOpen /> 考点精要</h4>
-                <ul className="space-y-2">
-                  {(KEY_POINTS_DB[currentCard.en] || KEY_POINTS_DB[currentCard.cn] || ["暂无详细考点"]).map((p, i) => (
-                    <li key={i} className="text-neutral-600 text-sm leading-relaxed p-2 bg-white">{p}</li>
-                  ))}
-                </ul>
+                <DrugPoints card={currentCard} />
               </div>
               <div className={`p-4 rounded-xl flex items-center gap-3 ${lastQuizResult ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                 {lastQuizResult ? <CheckCircle size={24} weight="fill" /> : <WarningCircle size={24} weight="fill" />}
@@ -893,7 +890,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
                 </h3>
                 <div className="space-y-3">
                   {nameQuestions.map((q, idx) => (
-                    <div key={q.id} className="flex items-center gap-4 p-3 border-b border-neutral-200">
+                    <div key={q.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 border-b border-neutral-200">
                       <span className="text-sm text-neutral-400 w-6">{idx + 1}.</span>
                       <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center border border-neutral-200 flex-shrink-0">
                         <img
@@ -913,6 +910,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
                         <div className="font-semibold text-emerald-700">{q.cn}</div>
                         <div className="text-xs text-neutral-400">{q.en}</div>
                       </div>
+                      <AnswerNotes card={q} />
                     </div>
                   ))}
                 </div>
@@ -939,6 +937,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
                         <div className="bg-white rounded-lg p-3 border border-neutral-200 inline-block">
                           <img src={q.image} alt="" className="max-h-32 object-contain" />
                         </div>
+                        <AnswerNotes card={q} />
                       </div>
                       <div className={`px-3 py-1 rounded-full text-xs font-semibold ${userAnswers.structure[idx] ? 'bg-emerald-100 text-emerald-700' : 'bg-neutral-200 text-neutral-500'}`}>
                         {userAnswers.structure[idx] ? '已作答' : '跳过'}
@@ -1275,16 +1274,7 @@ function CatalogView({ allCards, chapters, progress, initialChapter, disabledDru
                 <h4 className="font-semibold text-teal-600 mb-3 flex items-center gap-2">
                   <BookOpen weight="fill" /> 考点精要
                 </h4>
-                <ul className="space-y-2">
-                  {(KEY_POINTS_DB[selectedCard.en] || KEY_POINTS_DB[selectedCard.cn] || [
-                    selectedCard.type === 'master' ? "【掌握】结构、理化性质、体内代谢及临床用途" : "【熟悉】结构特点及临床用途",
-                    "【提示】请参考教材详细内容"
-                  ]).map((point, idx) => (
-                    <li key={idx} className="text-neutral-600 text-sm leading-relaxed p-3 bg-white">
-                      {point}
-                    </li>
-                  ))}
-                </ul>
+                <DrugPoints card={selectedCard} />
               </div>
             </div>
           </div>
@@ -1656,7 +1646,7 @@ function App() {
 
   // --- Render Views ---
 
-  if (['home', 'stats', 'exam', 'learning-setup', 'review-setup', 'catalog'].includes(currentView)) {
+  if (['home', 'stats', 'exam', 'learning-setup', 'review-setup', 'catalog', 'course'].includes(currentView)) {
     const navigate = (view, chapter, direction) => {
       setSelection({ chapter, direction });
       if (view === 'card') enterMode('card');
@@ -1664,6 +1654,7 @@ function App() {
     };
     const switchMajor = major => {
       setSelection({});
+      if (currentView === 'course') setCurrentView('home');
       setCurrentMajor(major);
     };
     const mode = currentView === 'learning-setup' ? 'learning' : 'review';
@@ -1676,6 +1667,7 @@ function App() {
           {(currentView === 'home' || currentView === 'stats') &&
             <Overview cards={optionPool} progress={progress} now={now}
               navigate={navigate} statsOnly={currentView === 'stats'} />}
+          {currentView === 'course' && currentMajor === 'non-med' && <CourseNotes navigate={navigate} />}
           {currentView === 'exam' &&
             <ExamModeView chapters={chapters} allCards={allCards} disabledDrugs={disabledDrugs}
               storageKey={`drug_cards_exam_${currentMajor}`}
@@ -1802,10 +1794,6 @@ function App() {
   const drawing = currentCard.type === 'master';
   const progressPercent = ((currentIndex + 1) / filteredCards.length) * 100;
 
-  const keyPoints = currentCard ? (KEY_POINTS_DB[currentCard.en] || KEY_POINTS_DB[currentCard.cn] || [
-    currentCard.type === 'master' ? "【掌握】结构、理化性质、体内代谢及临床用途" : "【熟悉】结构特点及临床用途"
-  ]) : [];
-
   return (
     <div className={drawing ? 'sk-page' : 'min-h-screen flex flex-col bg-neutral-50 font-sans'}>
 
@@ -1860,7 +1848,7 @@ function App() {
       </header>
 
       {drawing ? (
-        <DrawingTask key={round + ':' + currentCard.id} card={currentCard} points={keyPoints}
+        <DrawingTask key={round + ':' + currentCard.id} card={currentCard} points={<DrugPoints card={currentCard} />}
           counter={'Card ' + (currentIndex + 1) + ' / ' + filteredCards.length}
           busy={isTransitioning} onRate={markResult} />
       ) : (
@@ -1975,14 +1963,7 @@ function App() {
                   <p className="text-xs text-neutral-400 font-mono">{currentCard.en}</p>
                 </div>
 
-                {keyPoints.map((point, idx) => (
-                  <div key={idx} className="flex gap-3 items-start group">
-                    <span className="text-teal-400 font-semibold text-lg mt-0 leading-none group-hover:text-teal-600 transition-colors">•</span>
-                    <p className="text-neutral-600 text-sm leading-relaxed font-medium border-b border-neutral-50 pb-2 w-full group-hover:text-neutral-800 transition-colors">
-                      {point}
-                    </p>
-                  </div>
-                ))}
+                <DrugPoints card={currentCard} />
 
                 <div className="pt-4 mt-2 border-t border-dashed border-neutral-200">
                   <p className="text-xs text-neutral-400 text-center">
