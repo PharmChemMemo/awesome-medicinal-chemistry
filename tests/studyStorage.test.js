@@ -96,3 +96,21 @@ test('recovery salvages valid card records and keeps the damaged original', () =
   assert.equal(db.getItem('drug_cards_progress_damaged'),raw);
   assert.deepEqual(JSON.parse(db.getItem('drug_cards_progress')),{A:{status:'mastered',lastReviewed:42},B:'known'});
 });
+
+test('split display preferences survive backup, legacy import and undo', () => {
+  const db = storage();
+  restore(db, JSON.stringify(records));
+  const options = { monochrome: false, randomRotation: true };
+  applyImport(db, { preferences: { imageOptions: options } });
+  assert.deepEqual(beforeImport(db).preferences.imageOptions, { monochrome: true, randomRotation: true });
+  const copy = storage();
+  restore(copy, snapshot(db));
+  assert.deepEqual(JSON.parse(copy.getItem('drug_cards_realistic')), options);
+  applyImport(copy, { preferences: { realisticMode: false } });
+  assert.equal(copy.getItem('drug_cards_realistic'), 'false');
+  applyImport(copy, beforeImport(copy));
+  assert.deepEqual(JSON.parse(copy.getItem('drug_cards_realistic')), options);
+  for (const bad of [null, {}, { monochrome: true, randomRotation: 1 }]) {
+    assert.throws(() => applyImport(copy, { preferences: { imageOptions: bad } }), /preferences/);
+  }
+});

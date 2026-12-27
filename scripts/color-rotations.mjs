@@ -6,17 +6,35 @@ import { structureImage } from '../src/imageOptions.js';
 // labels. Restore the element colors without rotating the SVG or its text.
 const label = /<path class='atom-(\d+)' d='([^']+)' fill='(#[\da-fA-F]{6})'/g;
 
+// RDKit may renumber atoms between exports (e.g. naproxen). Match an
+// alternate index only if the glyphs have a single unambiguous color.
+function labels(svg) {
+  const atoms = new Map();
+  for (const [, id, path, fill] of svg.matchAll(label)) {
+    if (!atoms.has(id)) atoms.set(id, { fill, glyphs: [] });
+    atoms.get(id).glyphs.push(path.replace(/[^A-Za-z]/g, ''));
+  }
+  for (const atom of atoms.values()) atom.shape = atom.glyphs.sort().join('/');
+  return atoms;
+}
+
 export function colorLabels(original, rotated, file) {
+  const source = labels(original);
+  const target = labels(rotated);
   const colors = new Map();
-  for (const [, id, , fill] of original.matchAll(label)) colors.set(id, fill);
-  const seen = new Set();
-  const result = rotated.replace(label, (path, id, _, fill) => {
-    if (!colors.has(id)) throw Error(`Unknown atom ${id} in ${file}`);
-    seen.add(id);
-    return path.replace(fill, colors.get(id));
-  });
-  if (seen.size !== colors.size) throw Error(`Mismatched atom labels in ${file}`);
-  return result;
+  if (source.size !== target.size) throw Error(`Mismatched atom labels in ${file}`);
+  for (const [id, { shape }] of target) {
+    const same = source.get(id);
+    if (same?.shape === shape) {
+      colors.set(id, same.fill);
+    } else {
+      const matches = [...source.values()].filter(atom => atom.shape === shape);
+      const fills = new Set(matches.map(atom => atom.fill));
+      if (fills.size !== 1) throw Error(`Cannot match atom ${id} in ${file}`);
+      colors.set(id, matches[0].fill);
+    }
+  }
+  return rotated.replace(label, (path, id, _, fill) => path.replace(fill, colors.get(id)));
 }
 
 export function colorRotations() {
