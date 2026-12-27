@@ -2,39 +2,47 @@ import { useRef, useState } from 'react';
 import {
   BookOpen, Books, Brain, Cards, CaretDoubleLeft, CaretDoubleRight,
   CaretRight, ChartBar, Download, Exam, Gear, GithubLogo, GraduationCap,
-  House, List, MagnifyingGlass, Play, X,
+  House, List, MagnifyingGlass, Play, X, CalendarCheck, TextAa, PencilLine,
 } from '@phosphor-icons/react';
 import { ImageMenu } from './ImageSettings';
 import { due, learned, reviewKey, startOfDay } from './review';
+import butterfly from '../docs/butterfly.svg';
 import './workspace.css';
 
+// Pick a representative from the enabled drugs in each chapter of the current major.
+const examples = new Set([
+  '地西泮', '氟西汀', '左旋多巴', '盐酸吗啡', '阿司匹林', '硝酸毛果芸香碱',
+  '氯雷他定', '奥美拉唑', '盐酸二甲双胍', '二甲双胍', '肾上腺素', '卡托普利',
+  '硝酸甘油', '雌二醇', '阿莫西林', '环丙沙星', '阿昔洛韦', '氟尿嘧啶',
+]);
+
 const modes = [
-  ['home', '学习概览', House],
-  ['learning-setup', '顺序学习', BookOpen],
-  ['review-setup', '深度复习', Brain],
-  ['catalog', '药物目录', Books],
-  ['card', '经典模式', Cards],
-  ['exam', '模拟考试', Exam],
+  ['home', '学习概览', House, 'jade'],
+  ['learning-setup', '顺序学习', BookOpen, 'blue'],
+  ['review-setup', '深度复习', Brain, 'violet'],
+  ['catalog', '药物目录', Books, 'gold'],
+  ['card', '经典模式', Cards, 'indigo'],
+  ['exam', '模拟考试', Exam, 'coral'],
 ];
-const statsPage = ['stats', '学习统计', ChartBar];
+const statsPage = ['stats', '学习统计', ChartBar, 'jade'];
 
 export function Workspace({ view, navigate, major, switchMajor, display, setDisplay,
   onSettings, newVersion, dueCount, children }) {
   const [compact, setCompact] = useState(false);
   const drawer = useRef(null);
-  const [, title, Icon] = [...modes, statsPage].find(([id]) => id === view);
+  const [, title, Icon, tone] = [...modes, statsPage].find(([id]) => id === view);
   const close = () => { if (drawer.current.open) drawer.current.close(); };
-  const navItem = ([id, label, Symbol]) => (
+  const navItem = ([id, label, ModeIcon, color]) => (
     <button key={id} title={label} aria-label={label} aria-current={view === id ? 'page' : undefined}
       onClick={() => { close(); if (id !== view) navigate(id); }}>
-      <Symbol size={21} /><span>{label}</span>
+      <ModeIcon className={color} weight="duotone" size={22} aria-hidden="true" /><span>{label}</span>
       {id === 'review-setup' && dueCount > 0 && <small>{dueCount}</small>}
     </button>
   );
   const sidebar = mobile => (
     <div className="rail">
       <div className="brand">
-        <img src="/amc-butterfly.webp" alt="" /><strong>药化记忆</strong>
+        <span className="brand-mark"><img src={butterfly} alt="" /></span><strong>药化记忆</strong>
         {mobile ? <button aria-label="关闭导航" onClick={close}><X size={20} /></button> :
           <button aria-label={compact ? '展开侧栏' : '收起侧栏'} onClick={() => setCompact(!compact)}>
             {compact ? <CaretDoubleRight /> : <CaretDoubleLeft />}
@@ -69,7 +77,7 @@ export function Workspace({ view, navigate, major, switchMajor, display, setDisp
       <div className="work-area">
         <header className="work-header">
           <button className="open-nav" aria-label="打开导航" onClick={() => drawer.current.showModal()}><List size={22} /></button>
-          <h1><Icon size={24} />{title}</h1>
+          <h1><Icon size={25} className={tone} weight="duotone" aria-hidden="true" />{title}</h1>
           <span className="major"><i className="dot" />{major === 'med' ? '药化专业' : '非药化专业'}</span>
           <div className="work-actions">
             {view !== 'exam' && <ImageMenu value={display} onChange={setDisplay} />}
@@ -83,6 +91,24 @@ export function Workspace({ view, navigate, major, switchMajor, display, setDisp
         </button>}
         <div className="work-content" key={view + major}>{children}</div>
       </div>
+    </div>
+  );
+}
+
+function ProgressRing({ total, learnedCount }) {
+  const fraction = total ? learnedCount / total : 0;
+  return (
+    <div className="overall">
+      <span className="progress-ring" aria-hidden="true">
+        <svg viewBox="0 0 72 72" fill="none" strokeWidth="6">
+          <circle cx="36" cy="36" r="32" stroke="#e2efec" />
+          {fraction > 0 && <circle cx="36" cy="36" r="32" stroke="#0d9488"
+            strokeLinecap="round" pathLength="100" strokeDasharray={`${100 * fraction} 100`}
+            transform="rotate(-90 36 36)" />}
+        </svg>
+        {Math.floor(fraction * 100)}%
+      </span>
+      <div>认药名进度<strong>{learnedCount}<small>/ {total} 种</small></strong></div>
     </div>
   );
 }
@@ -102,6 +128,7 @@ export function Overview({ cards, progress, now, navigate, statsOnly }) {
     const name = progress[id];
     const draw = card.type === 'master' && progress[reviewKey(card, 'draw')];
     const last = Math.max(name?.lastReviewed || 0, draw?.lastReviewed || 0);
+    if (!row.example || examples.has(card.cn)) row.example = card;
     row.total++;
     if (learned(name)) row.mastered++;
     if (due(name, now)) row.names++;
@@ -111,7 +138,8 @@ export function Overview({ cards, progress, now, navigate, statsOnly }) {
   }
   const rows = [...groups.values()];
   const sum = key => rows.reduce((n, row) => n + row[key], 0);
-  const remaining = cards.length - sum('mastered');
+  const learnedCount = sum('mastered');
+  const remaining = cards.length - learnedCount;
   const next = rows.filter(r => r.mastered < r.total).sort((a, b) => b.last - a.last)[0];
   const filters = [['all', '全部章节'], ['learn', '待学习'], ['review', '待复习']];
   const visible = rows.filter(r => r.chapter.includes(query.trim()) &&
@@ -120,19 +148,21 @@ export function Overview({ cards, progress, now, navigate, statsOnly }) {
   return (
     <>
       <div className="summary">
+        <ProgressRing total={cards.length} learnedCount={learnedCount} />
         {[
-          ['今日已练', sum('practiced'), '种', 'stats'],
-          ['待学习', remaining, '种', 'learning-setup'],
-          ['认药名到期', sum('names'), '张', 'review-setup'],
-          ['画结构到期', sum('drawings'), '张', 'review-setup'],
-        ].map(([label, value, unit, mode], index) => (
-          <button key={label} onClick={() => navigate(mode, null, index === 3 ? 'draw' : 'name')} disabled={statsOnly}>
-            {label}<strong>{value}<small>{unit}</small></strong>
+          ['今日已练', sum('practiced'), '种', CalendarCheck, 'jade', 'stats'],
+          ['待学习', remaining, '种', BookOpen, 'blue', 'learning-setup'],
+          ['认药名到期', sum('names'), '张', TextAa, 'violet', 'review-setup', 'name'],
+          ['画结构到期', sum('drawings'), '张', PencilLine, 'coral', 'review-setup', 'draw'],
+        ].map(([label, value, unit, StatIcon, color, mode, direction]) => (
+          <button key={label} onClick={() => navigate(mode, null, direction)} disabled={statsOnly}>
+            <span><StatIcon size={20} weight="duotone" className={color} aria-hidden="true" />{label}</span>
+            <strong>{value}<small>{unit}</small></strong>
           </button>
         ))}
       </div>
       <div className="chapter-tools">
-        {statsOnly ? <h2>认药名进度 · {sum('mastered')} / {cards.length}</h2> :
+        {statsOnly ? <h2>各章学习情况</h2> :
           <div className="segments" role="group" aria-label="筛选章节">
             {filters.map(([id, label]) => (
               <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
@@ -151,12 +181,12 @@ export function Overview({ cards, progress, now, navigate, statsOnly }) {
         return (
           <button key={row.chapter} className={active ? 'chapter active' : 'chapter'}
             onClick={() => navigate(review ? 'review-setup' : done ? 'catalog' : 'learning-setup', row.chapter)}>
-            <BookOpen size={24} />
+            <img className="chapter-molecule" src={row.example.image} alt="" title={row.example.cn} />
             <span className="chapter-name">{title || number}
-              <small>{number} · {row.total} 种药物{statsOnly && ' · 今日已练 ' + row.practiced + ' 种'}</small>
+              <small>{number} · {row.total} 种药物 · {statsOnly ? '今日已练 ' + row.practiced + ' 种' : row.example.cn}</small>
             </span>
-            <span className="chapter-status">
-              {active && <i className="dot" />}
+            <span className={review && !statsOnly ? 'chapter-status due' : 'chapter-status'}>
+              {(active || (review && !statsOnly)) && <i className="dot" />}
               {statsOnly ? '到期 ' + reviews + ' 张' : review ? '待复习 ' + reviews + ' 张' :
                 done ? '已学完' : active ? (row.last ? '继续学习' : '开始学习') : row.mastered ? '学习中' : '未学习'}
             </span>
