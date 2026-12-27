@@ -154,7 +154,7 @@ export function UpdatePanel({ updates: u }) {
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-indigo-100 pt-3 text-sm">
         <span className="text-slate-600" aria-live="polite">
           {native ? (u.version ? '当前版本 v' + u.version : '应用版本') : '网页版'}
-          {u.phase === 'current' && ' · 已是最新'}
+          {u.phase === 'current' && ' 已是最新'}
         </span>
         <button onClick={() => u.check()} disabled={checking || installing}
           className="inline-flex items-center gap-1 font-bold text-indigo-700 disabled:opacity-60">

@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { audit } from './audit-structures.mjs';
 
 const datasets = [
   { file: 'data.json', directory: 'images' },
@@ -13,6 +14,15 @@ function checkAsset(path, source) {
   const file = new URL(`.${path}`, dist);
   if (!file.href.startsWith(dist.href) || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
     errors.push(`Missing ${path} for ${source}`);
+  } else if (path.endsWith('.svg')) {
+    try {
+      const { contacts, crossings } = audit(readFileSync(file, 'utf8'));
+      if (contacts.length || crossings.length) {
+        errors.push(`${path} (${source}): review ${[...contacts, ...crossings].join(', ')}`);
+      }
+    } catch (error) {
+      errors.push(`${path} (${source}): ${error.message}`);
+    }
   }
 }
 

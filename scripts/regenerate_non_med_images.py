@@ -106,7 +106,10 @@ def render_molecule_svg(smiles, output_path, width=400, height=400):
         opts.minFontSize = 16
         opts.maxFontSize = 24
         opts.additionalAtomLabelPadding = 0.15
-        opts.addStereoAnnotation = True
+        # Keep wedge/dash bonds and E/Z labels, without giving away R/S.
+        opts.addStereoAnnotation = False
+        Chem.AddStereoAnnotations(mol, absLabel="", orLabel="", andLabel="",
+                                  cipLabel="", bondLabel="({cip})")
         opts.addAtomIndices = False
         opts.padding = 0.05
         

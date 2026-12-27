@@ -173,7 +173,10 @@ def render_molecule_svg(smiles, output_path, width=400, height=400):
         opts.minFontSize = 16              # 增大字体
         opts.maxFontSize = 24
         opts.additionalAtomLabelPadding = 0.15
-        opts.addStereoAnnotation = True    # 必须显示立体化学 (R/S, E/Z, 楔形键)
+        # Keep wedge/dash bonds and E/Z labels, without giving away R/S.
+        opts.addStereoAnnotation = False
+        Chem.AddStereoAnnotations(mol, absLabel="", orLabel="", andLabel="",
+                                  cipLabel="", bondLabel="({cip})")
         opts.addAtomIndices = False
         opts.padding = 0.05
         # 自定义原子颜色 (教科书风格)
