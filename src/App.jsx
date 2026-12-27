@@ -1445,7 +1445,7 @@ function CatalogView({ allCards, chapters, progress, onExit, disabledDrugs, onTo
         </div>
       </header>
 
-      <div className="flex flex-1 max-w-7xl mx-auto w-full">
+      <div className="flex flex-col md:flex-row flex-1 max-w-7xl mx-auto w-full">
         {/* 左侧章节导航 */}
         <aside className="w-64 bg-white/50 backdrop-blur-sm border-r border-slate-200 p-4 hidden md:block overflow-y-auto">
           <h3 className="text-sm font-bold text-slate-500 mb-3 uppercase tracking-wide">章节目录</h3>
