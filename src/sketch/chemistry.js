@@ -1,5 +1,5 @@
 import { Molecule as M } from 'openchemlib';
-import { gradeDrawing } from '../grade.js';
+import { gradeDrawing, withoutWater } from '../grade.js';
 import { LENGTH, validGraph } from './graph.js';
 
 const types = {
@@ -68,8 +68,8 @@ export function cleanDrawing(graph) {
 // Compare only after the canonical grader has rejected the answer. Hints
 // describe measurable differences and never override the result.
 function difference(input, target) {
-  const a = M.fromSmiles(input),
-    b = M.fromSmiles(target);
+  const a = M.fromSmiles(withoutWater(input)),
+    b = M.fromSmiles(withoutWater(target));
   const inventory = (m) => {
     const atoms = {};
     for (let i = 0; i < m.getAllAtoms(); i++) {

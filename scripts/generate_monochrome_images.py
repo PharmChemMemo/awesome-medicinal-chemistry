@@ -5,13 +5,15 @@
 生成全黑色的分子结构图像，模拟试卷上的印刷效果。
 - 所有原子（包括杂原子 O, N, S, Cl 等）都使用黑色
 - 为每个分子生成 4 个旋转角度版本 (0°, 90°, 180°, 270°)
-- 输出到 /public/assets/images_mono/ 目录
+- 分别输出到 images_mono 和 images_non_med_mono 目录
 """
 
 import json
 import math
 import sys
 from pathlib import Path
+
+from structure_smiles import without_water
 
 try:
     from rdkit import Chem
@@ -27,93 +29,13 @@ except ImportError:
 SCRIPT_DIR = Path(__file__).parent
 PROJECT_DIR = SCRIPT_DIR.parent
 DATA_FILE = PROJECT_DIR / "src" / "data.json"
-NON_MED_DATA_FILE = PROJECT_DIR / "src" / "non_med_data.json"
-VERIFIED_SMILES_FILE = PROJECT_DIR / "src" / "verified_smiles.json"
+NON_MED_DATA_FILE = PROJECT_DIR / "src" / "非药化专业.json"
 OUTPUT_DIR = PROJECT_DIR / "public" / "assets" / "images_mono"
 
 # 旋转角度列表
 ROTATION_ANGLES = [0, 90, 180, 270]
 
 # -----------------------------------------------------------------------------
-# 加载验证过的 SMILES 数据库
-# -----------------------------------------------------------------------------
-if VERIFIED_SMILES_FILE.exists():
-    with open(VERIFIED_SMILES_FILE, 'r', encoding='utf-8') as f:
-        LOCAL_SMILES_DB = json.load(f)
-    print(f"已加载 {len(LOCAL_SMILES_DB)} 个经过验证的 SMILES 数据")
-else:
-    print("警告: 找不到 verified_smiles.json")
-    LOCAL_SMILES_DB = {}
-
-# -----------------------------------------------------------------------------
-
-def extract_parent_molecule(smiles, keep_sodium=False):
-    """从复合 SMILES 中提取药物母核（最大片段），去除盐/酸"""
-    if not smiles:
-        return None
-    
-    fragments = smiles.split(".")
-    
-    if len(fragments) == 1:
-        return smiles
-    
-    best_fragment = None
-    best_size = 0
-
-    base_salts = ["Cl", "[Cl-]", "Br", "[Br-]", "[I-]", "[K+]", "[K]", "[Li+]", "[Ca+2]", "[Mg+2]", "[H+]"]
-    
-    # 【修复】对于铂类药物 (Pt)，如顺铂，必须保留所有配体 (Cl, NH3 等)，不能拆分
-    if "Pt" in smiles or "[Pt" in smiles or "pt" in smiles.lower():
-        return smiles
-
-    if not keep_sodium:
-        base_salts.extend(["[Na+]", "[Na]"])
-    
-    for frag in fragments:
-        is_salt = False
-        
-        if frag in base_salts:
-            is_salt = True
-        
-        if not is_salt:
-            mol = Chem.MolFromSmiles(frag)
-            if mol:
-                num_heavy = mol.GetNumHeavyAtoms()
-                
-                if num_heavy <= 3:
-                    is_salt = True
-                elif num_heavy <= 12:
-                    atoms = [atom.GetSymbol() for atom in mol.GetAtoms()]
-                    if set(atoms).issubset({'C', 'O', 'H', 'P', 'S'}):
-                        is_salt = True
-                
-                if not is_salt:
-                     if num_heavy > best_size:
-                        best_size = num_heavy
-                        best_fragment = frag
-
-    if best_fragment:
-        if keep_sodium and ("[Na+]" in smiles or "[Na]" in smiles):
-            return smiles
-        return best_fragment
-    
-    candidates = []
-    for frag in fragments:
-        if frag in base_salts:
-            continue
-            
-        mol = Chem.MolFromSmiles(frag)
-        if mol:
-            candidates.append((frag, mol.GetNumHeavyAtoms()))
-    
-    if candidates:
-        candidates.sort(key=lambda x: x[1], reverse=True)
-        if keep_sodium and ("[Na+]" in smiles or "[Na]" in smiles):
-            return smiles
-        return candidates[0][0]
-
-    return fragments[0]
-
 
 def rotate_mol_2d(mol, angle_degrees):
     """
@@ -214,66 +136,18 @@ def process_data_file(data_file):
     
     count = 0
     
-    try:
-        from rdkit.Chem.inchi import MolFromInchi
-        HAS_INCHI = True
-    except ImportError:
-        HAS_INCHI = False
-    
+    output_dir = OUTPUT_DIR if data_file == DATA_FILE else OUTPUT_DIR.with_name("images_non_med_mono")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
     for i, drug in enumerate(drugs):
         en_name = drug.get("en", "").strip()
         cn_name = drug.get("cn", "")
-        drug_id = drug.get("id", "").replace("fam-", "").replace("mas-", "")
-        
-        if not drug_id: 
-            continue
-
-        raw_smiles = ""
-        used_source = ""
-
-        # 1. 优先使用 data.json 中的 InChI (如果存在且有效)
-        inchi = drug.get("inchi", "")
-        if HAS_INCHI and inchi:
-            try:
-                mol = MolFromInchi(inchi)
-                if mol:
-                    # 尝试规范化互变异构体（恢复酮式结构）
-                    try:
-                        from rdkit.Chem.MolStandardize import rdMolStandardize
-                        enumerator = rdMolStandardize.TautomerEnumerator()
-                        mol = enumerator.Canonicalize(mol)
-                    except Exception:
-                        pass
-
-                    raw_smiles = Chem.MolToSmiles(mol)
-                    used_source = "InChI"
-            except:
-                pass
-        
-        # 2. 其次使用 verified_smiles.json
-        if not raw_smiles:
-            if en_name in LOCAL_SMILES_DB:
-                raw_smiles = LOCAL_SMILES_DB[en_name]
-                used_source = "VerifiedDB"
-            else:
-                base_name = en_name.replace(" hydrochloride", "").replace(" hydrobromide", "").replace(" sodium", "")
-                if base_name in LOCAL_SMILES_DB:
-                    raw_smiles = LOCAL_SMILES_DB[base_name]
-                    used_source = "VerifiedDB(Base)"
-
-        # 3. 最后使用 data.json 中的 smiles
-        if not raw_smiles:
-             raw_smiles = drug.get("smiles", "")
-             used_source = "DataJSON"
-        
-        if not raw_smiles:
+        drug_id = Path(drug.get("image", "")).stem or drug.get("id")
+        smiles = without_water(drug.get("smiles", ""))
+        if not drug_id or not smiles:
             print(f"[{i+1}] 跳过 (无数据): {cn_name} | {en_name}")
             continue
-            
-        # 提取母核 (去除盐)
-        is_sodium_salt = "sodium" in en_name.lower() or "钠" in cn_name
-        parent_smiles = extract_parent_molecule(raw_smiles, keep_sodium=is_sodium_salt)
-        
+
         # 为每个旋转角度生成图像
         for angle in ROTATION_ANGLES:
             if angle == 0:
@@ -281,12 +155,11 @@ def process_data_file(data_file):
             else:
                 output_filename = f"{drug_id}_r{angle}.svg"
             
-            output_path = OUTPUT_DIR / output_filename
+            output_path = output_dir / output_filename
             
-            if render_molecule_svg_monochrome(parent_smiles, output_path, rotation=angle):
+            if render_molecule_svg_monochrome(smiles, output_path, rotation=angle):
                 if angle == 0:
-                    source_info = f"[{used_source}]" if used_source != "DataJSON" else ""
-                    print(f"[{i+1}] 生成: {cn_name} {source_info}")
+                    print(f"[{i+1}] 生成: {cn_name}")
                 count += 1
             else:
                 print(f"   -> 失败! ({angle}°)")
@@ -315,7 +188,7 @@ def main():
     print(f"\n{'=' * 60}")
     print(f"完成！共生成 {total_count} 个单色分子图像")
     print(f"(每个分子 4 个角度)")
-    print(f"输出目录: {OUTPUT_DIR}")
+    print(f"输出目录: {OUTPUT_DIR.parent}")
 
 if __name__ == "__main__":
     main()

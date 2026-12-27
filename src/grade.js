@@ -1,10 +1,17 @@
 import { Molecule } from 'openchemlib';
 
+// Drop only standalone, neutral water. Every other fragment and its
+// multiplicity are part of the salt, including organic counterions.
+export function withoutWater(smiles) {
+  const fragments = smiles.split('.').filter(s => !['O', '[OH2]', '[H]O[H]', '[H][O][H]'].includes(s));
+  return fragments.join('.') || smiles;
+}
+
 // Canonical graph identity includes connectivity, bond orders, charges and stereochemistry.
 // Never infer correctness from a molecular formula, an incomplete InChI or a parser failure.
 function identity(smiles) {
   if (!smiles?.trim() || /[\s*>]/.test(smiles.trim())) return null;
-  const molecule = Molecule.fromSmiles(smiles.trim());
+  const molecule = Molecule.fromSmiles(withoutWater(smiles.trim()));
   return molecule.getAllAtoms() ? molecule.getIDCode() : null;
 }
 
@@ -15,12 +22,7 @@ export function gradeDrawing(input, target) {
     const expected = identity(target);
     const actual = identity(input);
     if (!expected || !actual) return 'error';
-    if (expected === actual) return 'correct';
-    // The non-medical deck illustrates the parent without these counterions or water.
-    // Only omit explicitly listed fragments from a reference, never from the answer.
-    const parent = target.split('.').filter(s => !['O', '[Na]', '[H+]', '[Cl-]', 'C[S](O)(=O)=O', 'O[P](O)(O)=O'].includes(s));
-    if (parent.length === 1 && target.includes('.') && identity(parent[0]) === actual) return 'correct';
-    return 'incorrect';
+    return expected === actual ? 'correct' : 'incorrect';
   } catch {
     return 'error';
   }

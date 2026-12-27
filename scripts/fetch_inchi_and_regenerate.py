@@ -153,6 +153,9 @@ def main():
     failed_list = []
     
     for i, drug in enumerate(drugs):
+        # Parent InChIs may omit ions or encode an unrelated hydrate.
+        if '.' in drug.get('smiles', ''):
+            continue
         cn = drug['cn']
         en = drug['en']
         drug_id = drug.get('id', '').replace('fam-', '').replace('mas-', '')
