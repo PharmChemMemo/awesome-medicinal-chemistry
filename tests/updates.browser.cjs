@@ -8,6 +8,26 @@ const server=http.createServer((req,res)=>{
  const type={'.js':'application/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp','.png':'image/png'}[path.extname(name)]||'application/octet-stream';
  res.writeHead(200,{'content-type':type,'Cache-Control':'no-store'});res.end(fs.readFileSync(name));
 });
+async function openNavigation(page) {
+ await page.getByRole('button',{name:'打开导航'}).tap();
+ const drawer=page.getByRole('dialog',{name:'主导航'});
+ await drawer.waitFor();
+ return drawer;
+}
+
+async function navigateMobile(page,name) {
+ const drawer=await openNavigation(page);
+ await drawer.getByRole('button',{name,exact:true}).tap();
+ await drawer.waitFor({state:'hidden'});
+}
+
+async function checkDue(page,names,drawings) {
+ for (const [label,count] of [['认药名到期',names],['画结构到期',drawings]]) {
+   const button=page.getByRole('button',{name:new RegExp(label+'\\s*'+count+'\\s*张')});
+   await button.waitFor();
+ }
+}
+
 async function checkImageSettings(browser, base, errors) {
  const page = await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
  page.setDefaultTimeout(7000);
@@ -16,7 +36,6 @@ async function checkImageSettings(browser, base, errors) {
  const menu = page.getByRole('button',{name:'拟真模式',exact:true});
  const mono = page.getByRole('switch',{name:'黑白图像'});
  const rotate = page.getByRole('switch',{name:'随机旋转'});
- const exam = page.getByRole('button',{name:/模拟考试/});
  const fits = async () => {
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    for (const control of [mono, rotate]) {
@@ -45,7 +64,7 @@ async function checkImageSettings(browser, base, errors) {
 
  for (const monochrome of [false,true]) {
    for (const randomRotation of [false,true]) {
-     await exam.tap();
+     await navigateMobile(page,'模拟考试');
      await fits();
      assert(await mono.isChecked() && await rotate.isChecked());
      if (!monochrome) await mono.tap();
@@ -60,7 +79,7 @@ async function checkImageSettings(browser, base, errors) {
      assert.equal(src.endsWith('_r90.svg'),randomRotation,src);
      await image.evaluate(img=>img.decode());
      await page.reload();
-     await exam.tap();
+     await navigateMobile(page,'模拟考试');
      await page.getByRole('button',{name:/继续上次考试/}).tap();
      assert.equal(await image.getAttribute('src'),src);
      await page.reload();
@@ -92,13 +111,17 @@ async function checkImageSettings(browser, base, errors) {
   }};
  });
  await page.goto(base);
- await page.locator('img[src*="butterfly"]').first().waitFor();
+ await page.getByRole('heading',{name:'学习概览'}).waitFor();
  await page.getByText(/发现新版本 v1.2.0/).first().waitFor();
  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
  await page.screenshot({path:'home.png'});
- assert(await page.locator('img[src*="butterfly"]').first().evaluate(img=>img.complete&&img.naturalWidth===360));
+ const drawer=await openNavigation(page);
+ const logo=drawer.locator('img[src*="butterfly"]');
+ await logo.evaluate(img=>img.decode());
+ assert.equal(await logo.evaluate(img=>img.naturalWidth),360);
+ await drawer.getByText('Awesome Medicinal Chemistry',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.calls.filter(x=>x[0]==='Updates.Check').length),1);
- await page.getByRole('button',{name:'设置',exact:true}).click();
+ await drawer.getByRole('button',{name:'设置',exact:true}).tap();
  await page.screenshot({path:'settings.png'});
  const auto=page.getByRole('checkbox',{name:'自动检查更新'});
  assert(await auto.isChecked());
@@ -106,7 +129,7 @@ async function checkImageSettings(browser, base, errors) {
  assert(!(await auto.isChecked()));
  await page.reload();await page.waitForTimeout(950);
  assert.equal(await page.evaluate(()=>window.calls.filter(x=>x[0]==='Updates.Check').length),0);
- await page.getByRole('button',{name:'设置',exact:true}).click();
+ await navigateMobile(page,'设置');
  assert(!(await auto.isChecked()));
  await page.getByText('立即检查',{exact:true}).click();
  await page.getByText('下载并更新',{exact:true}).click();
@@ -153,20 +176,20 @@ async function checkImageSettings(browser, base, errors) {
  });
  await study.reload();
  const click=name=>study.getByRole('button',{name,exact:typeof name==='string'}).click();
- await study.getByText('今日到期 1 张').waitFor();
- await click(/深度复习/);
+ await checkDue(study,1,0);
+ await navigateMobile(study,'深度复习');
  await click('开始复习');
  await click('轻松');
  await click('下一个');
- await study.getByText('今日到期 0 张').waitFor();
+ await checkDue(study,0,0);
  await study.reload();
- await study.getByText('今日到期 0 张').waitFor();
+ await checkDue(study,0,0);
  const saved=await study.evaluate(()=>JSON.parse(localStorage.drug_cards_progress));
  assert.equal(saved['fam-Oxazepam'].correctStreak,1);
  assert(saved['fam-Oxazepam'].fsrs.stabilityFast > 0);
  assert.equal(saved['fam-Oxazepam'].history[0][1],4);
  assert(saved['mas-Ch9-Cytarabine']);
- await click(/模拟考试/);
+ await navigateMobile(study,'模拟考试');
  await click('全选');
  await study.getByRole('spinbutton').nth(0).fill('1');
  await study.getByRole('spinbutton').nth(1).fill('1');
@@ -180,7 +203,7 @@ async function checkImageSettings(browser, base, errors) {
  await click('下一题');
  await study.getByRole('application',{name:'分子结构画布'}).waitFor();
  await study.reload();
- await click(/模拟考试/);
+ await navigateMobile(study,'模拟考试');
  await click(/继续上次考试/);
  await click('上一题');
  assert.equal(await study.getByRole('textbox').inputValue(),answer);
@@ -198,7 +221,7 @@ async function checkImageSettings(browser, base, errors) {
    localStorage.setItem('drug_cards_progress',JSON.stringify(data));
  });
  await study.reload();
- await click(/深度复习/);
+ await navigateMobile(study,'深度复习');
  await click('开始复习');
  await click('忘记了');
  await study.getByText('请根据上方结构选择正确的药物名称').waitFor();
@@ -209,8 +232,8 @@ async function checkImageSettings(browser, base, errors) {
  assert(lapse.intervalDays > 0 && lapse.intervalDays < 1);
  assert.equal(lapse.history.length,2);
  await study.reload();
- await study.getByText('今日到期 1 张').waitFor();
- await click(/深度复习/);
+ await checkDue(study,1,0);
+ await navigateMobile(study,'深度复习');
  await click('开始复习');
  await click('奥沙西泮');
  await click(/下一页/);
@@ -220,7 +243,7 @@ async function checkImageSettings(browser, base, errors) {
  await study.locator('button:has(img[src*="Oxazepam"])').click();
  await click(/下一页/);
  await click('下一个');
- await study.getByText('今日到期 0 张').waitFor();
+ await checkDue(study,0,0);
  const relearned=await readCard();
  assert.equal(relearned.nextReviewAt,lapse.nextReviewAt);
  assert.equal(relearned.correctStreak,0);
@@ -280,8 +303,8 @@ async function checkImageSettings(browser, base, errors) {
  await split.reload();
  const press=name=>split.getByRole('button',{name,exact:typeof name==='string'}).click();
  const progress=()=>split.evaluate(()=>JSON.parse(localStorage.drug_cards_progress));
- await split.getByText('今日到期 0 张').waitFor();
- await press(/深度复习/);
+ await checkDue(split,0,0);
+ await navigateMobile(split,'深度复习');
  await press(/画结构/);
  await split.getByLabel('加入未练过的结构题（仅掌握药）').check();
  await press('开始复习');
@@ -289,21 +312,21 @@ async function checkImageSettings(browser, base, errors) {
  await press('对照自评');
  assert.deepEqual(await progress(),{[aspirin.id]:previous});
  await press('忘记了');
- await split.getByText('今日到期 1 张').waitFor();
+ await checkDue(split,0,1);
  const separate=await progress();
  assert.deepEqual(separate[aspirin.id],previous);
  assert.equal(separate['draw:'+aspirin.id].history[0][1],1);
  await split.reload();
- await press(/深度复习/);
+ await navigateMobile(split,'深度复习');
  assert.equal(await split.getByRole('button',{name:/画结构/}).getAttribute('aria-pressed'),'true');
  await press('开始复习');
  await press('对照自评');
  await press('熟悉');
- await split.getByText('今日到期 0 张').waitFor();
+ await checkDue(split,0,0);
  const updated=await progress();
  assert.deepEqual(updated[aspirin.id],previous);
  assert.equal(updated['draw:'+aspirin.id].fsrs.reps,2);
- await press('设置');
+ await navigateMobile(split,'设置');
  const [download]=await Promise.all([split.waitForEvent('download'),press('仅学习进度')]);
  const file=await download.path();
  assert.deepEqual(JSON.parse(fs.readFileSync(file)).data.progress,updated);
@@ -316,7 +339,7 @@ async function checkImageSettings(browser, base, errors) {
  assert.deepEqual(await fresh.evaluate(()=>JSON.parse(localStorage.drug_cards_progress)),updated);
  console.log('OK independent drawing, timed due refresh, old name schedule and backup round trip');
  await checkImageSettings(b,base,errors);
- await require('./sketch.browser.cjs')(b,base,errors);
+ await require('./sketch.browser.cjs')(b,base,errors,navigateMobile);
  assert.deepEqual(errors,[]);
  } finally {await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

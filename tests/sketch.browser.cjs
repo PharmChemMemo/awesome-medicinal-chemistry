@@ -23,7 +23,7 @@ async function visible(p, name) {
   );
 }
 
-module.exports = async function checkSketch(browser, base, errors) {
+module.exports = async function checkSketch(browser, base, errors, navigateMobile) {
   const p = await browser.newPage({ viewport: { width: 1360, height: 880 } });
   p.setDefaultTimeout(7000);
   p.on('pageerror', (e) => errors.push(e.message));
@@ -82,7 +82,7 @@ module.exports = async function checkSketch(browser, base, errors) {
   m.on('dialog', (dlg) => dlg.accept());
   const tap = (name) => button(m, name).tap();
   await m.goto(base);
-  await tap(/经典模式/);
+  await navigateMobile(m, '经典模式');
   await m.getByLabel('选择题型').selectOption('master');
   await surface(m).waitFor();
   for (const [width, height] of [
@@ -135,7 +135,7 @@ module.exports = async function checkSketch(browser, base, errors) {
   await tap('返回主页');
   console.log('OK touch, pinch without stray atoms, undo/redo, full screen and small viewports');
 
-  await tap(/模拟考试/);
+  await navigateMobile(m, '模拟考试');
   await tap('全选');
   await m.getByRole('spinbutton').nth(0).fill('1');
   await m.getByRole('spinbutton').nth(1).fill('2');
@@ -151,7 +151,7 @@ module.exports = async function checkSketch(browser, base, errors) {
   await tap('上一题');
   assert.equal(await bonds(m).count(), 6);
   await m.reload();
-  await tap(/模拟考试/);
+  await navigateMobile(m, '模拟考试');
   await tap(/继续上次考试/);
   await surface(m).waitFor();
   assert.equal(await bonds(m).count(), 6);
