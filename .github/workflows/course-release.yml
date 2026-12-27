@@ -1,0 +1,17 @@
+name: Inspect release versions
+on:
+  push:
+    branches: [codex/package-course-update]
+permissions:
+  contents: read
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 6
+          gh release view --json tagName,name,assets --jq '{tagName,name,assets:[.assets[].name]}'
+          gh api "repos/$GH_REPO/tags" --jq '.[0:6] | .[].name'
