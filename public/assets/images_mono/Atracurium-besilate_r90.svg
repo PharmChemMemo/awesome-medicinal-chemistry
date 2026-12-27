@@ -31,7 +31,7 @@ width='400px' height='400px' viewBox='0 0 400 400'>
 <path class='bond-16 atom-16 atom-17' d='M 223.9,305.0 L 212.3,300.9' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
 <path class='bond-17 atom-17 atom-18' d='M 211.9,298.3 L 209.3,283.7' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
 <path class='bond-18 atom-18 atom-19' d='M 209.3,283.7 L 195.3,278.6' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
-<path class='bond-19 atom-19 atom-20' d='M 195.3,278.6 L 194.0,279.7' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path class='bond-19 atom-19 atom-20' d='M 195.3,278.6 L 190.9,282.3' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
 <path class='bond-20 atom-20 atom-21' d='M 176.9,290.7 L 170.0,293.2' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
 <path class='bond-21 atom-20 atom-22' d='M 179.1,279.7 L 176.5,275.2' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
 <path class='bond-22 atom-22 atom-23' d='M 176.5,275.2 L 184.0,262.4' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
@@ -193,19 +193,19 @@ L 179.7 293.8
 L 179.7 282.5
 L 181.4 282.5
 ' fill='#000000'/>
-<path class='atom-20' d='M 190.4 284.5
-L 192.4 284.5
-L 192.4 282.4
-L 193.3 282.4
-L 193.3 284.5
-L 195.3 284.5
-L 195.3 285.3
-L 193.3 285.3
-L 193.3 287.4
-L 192.4 287.4
-L 192.4 285.3
-L 190.4 285.3
-L 190.4 284.5
+<path class='atom-20' d='M 191.4,289.5
+L 193.4,289.5
+L 193.4,287.4
+L 194.3,287.4
+L 194.3,289.5
+L 196.3,289.5
+L 196.3,290.3
+L 194.3,290.3
+L 194.3,292.4
+L 193.4,292.4
+L 193.4,290.3
+L 191.4,290.3
+L 191.4,289.5
 ' fill='#000000'/>
 <path class='atom-25' d='M 156.5 249.5
 Q 156.5 246.8, 157.9 245.3
