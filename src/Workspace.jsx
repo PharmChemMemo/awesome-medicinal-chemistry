@@ -42,7 +42,7 @@ export function Workspace({ view, navigate, major, switchMajor, display, setDisp
   const sidebar = mobile => (
     <div className="rail">
       <div className="brand">
-        <span className="brand-mark"><img src={butterfly} alt="" /></span><strong>药化记忆</strong>
+        <span className="brand-mark"><img src={butterfly} alt="" /></span><strong>Awesome Medicinal Chemistry</strong>
         {mobile ? <button aria-label="关闭导航" onClick={close}><X size={20} /></button> :
           <button aria-label={compact ? '展开侧栏' : '收起侧栏'} onClick={() => setCompact(!compact)}>
             {compact ? <CaretDoubleRight /> : <CaretDoubleLeft />}
@@ -87,7 +87,7 @@ export function Workspace({ view, navigate, major, switchMajor, display, setDisp
           </div>
         </header>
         {newVersion && <button className="update-link" onClick={onSettings}>
-          <Download />{newVersion === 'web' ? '网页版有更新' : '发现新版本 v' + newVersion} · 查看更新
+          <Download />{newVersion === 'web' ? '网页版有更新' : '发现新版本 v' + newVersion} 查看更新
         </button>}
         <div className="work-content" key={view + major}>{children}</div>
       </div>
@@ -183,7 +183,11 @@ export function Overview({ cards, progress, now, navigate, statsOnly }) {
             onClick={() => navigate(review ? 'review-setup' : done ? 'catalog' : 'learning-setup', row.chapter)}>
             <img className="chapter-molecule" src={row.example.image} alt="" title={row.example.cn} />
             <span className="chapter-name">{title || number}
-              <small>{number} · {row.total} 种药物 · {statsOnly ? '今日已练 ' + row.practiced + ' 种' : row.example.cn}</small>
+              <small>
+                <span>{number}</span>
+                <span>{row.total} 种药物</span>
+                <span>{statsOnly ? '今日已练 ' + row.practiced + ' 种' : row.example.cn}</span>
+              </small>
             </span>
             <span className={review && !statsOnly ? 'chapter-status due' : 'chapter-status'}>
               {(active || (review && !statsOnly)) && <i className="dot" />}

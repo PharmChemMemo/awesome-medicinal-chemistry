@@ -181,7 +181,7 @@ function ChapterPicker({ chapters, selected, setSelected }) {
   return (
     <section>
       <div className="flex items-center gap-3 mb-3 text-sm">
-        <h2 className="mr-auto font-semibold">选择章节 · {selected.length}/{chapters.length}</h2>
+        <h2 className="mr-auto font-semibold">选择章节 {selected.length}/{chapters.length}</h2>
         <button className="text-teal-700 p-2" onClick={() => setSelected(chapters)}>全选</button>
         <button className="text-neutral-600 p-2" onClick={() => setSelected([])}>清空</button>
       </div>
@@ -722,7 +722,7 @@ function ExamModeView({ chapters, allCards, disabledDrugs, onStartExam, storageK
 
       {draft && (
         <button className="w-full rounded-xl bg-teal-50 text-teal-800 font-semibold p-3" onClick={() => onStartExam(draft)}>
-          继续上次考试 · 第 {(draft.part === 'structure' ? draft.name.length : 0) + draft.index + 1} 题
+          继续上次考试 第 {(draft.part === 'structure' ? draft.name.length : 0) + draft.index + 1} 题
         </button>
       )}
       {/* 题目设置 */}
@@ -881,7 +881,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
             <div className="p-6 text-center border-b">
               <CheckCircle size={40} className="mx-auto mb-2 text-teal-700" />
               <h2 className="text-2xl font-semibold">考试完成</h2>
-              <p className="text-neutral-600">药名答对 {nameQuestions.filter((q, i) => gradeName(userAnswers.name[i], q.cn)).length} / {nameQuestionCount} · 结构题请对照自评</p>
+              <p className="text-neutral-600">药名答对 {nameQuestions.filter((q, i) => gradeName(userAnswers.name[i], q.cn)).length} / {nameQuestionCount}，结构题请对照自评</p>
             </div>
 
             <div className="p-6 space-y-8">
@@ -903,7 +903,7 @@ function ExamTestView({ allCards, config, storageKey, onExit }) {
                         />
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-neutral-400 mb-1">你的答案 · {gradeName(userAnswers.name[idx], q.cn) ? '正确' : userAnswers.name[idx].trim() ? '不匹配' : '未作答'}</div>
+                        <div className="text-xs text-neutral-400 mb-1">你的答案 {gradeName(userAnswers.name[idx], q.cn) ? '正确' : userAnswers.name[idx].trim() ? '不匹配' : '未作答'}</div>
                         <div className={`font-medium ${!userAnswers.name[idx] ? 'text-neutral-300 italic' : 'text-neutral-700'}`}>
                           {userAnswers.name[idx] || '(未作答)'}
                         </div>
@@ -1162,7 +1162,7 @@ function CatalogView({ allCards, chapters, progress, initialChapter, disabledDru
             <>
               <div className="mb-4 text-sm text-neutral-500">
                 共 <span className="font-semibold text-neutral-700">{filteredCards.length}</span> 个药物
-                {searchQuery && <span> · 搜索结果</span>}
+                {searchQuery && <span>（搜索结果）</span>}
               </div>
               <div className="drug-grid">
                 {filteredCards.map(card => {
@@ -1298,10 +1298,10 @@ function CatalogView({ allCards, chapters, progress, initialChapter, disabledDru
 const everyCard = [...cardData, ...nonMedData];
 
 function ReviewInfo({ label, record }) {
-  if (record?.nextReviewAt == null) return <p className="text-sm text-neutral-500 mt-2">{label} · {record?.learningStage ? '学习中' : '未练习'}</p>;
+  if (record?.nextReviewAt == null) return <p className="text-sm text-neutral-500 mt-2">{label} {record?.learningStage ? '学习中' : '未练习'}</p>;
   const when = new Date(record.nextReviewAt).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' });
   return <p className="text-sm text-teal-800 mt-2">
-    {label && <strong>{label} · </strong>}下次复习 {when} · 难度 {difficulty(record)} · 连续答对 {record.correctStreak} 次
+    {label && <strong>{label} </strong>}下次复习 {when}，难度 {difficulty(record)}，连续答对 {record.correctStreak} 次
   </p>;
 }
 
@@ -1319,7 +1319,7 @@ function App() {
   const [storageError, setStorageError] = useState(false);
   const [currentMajor, setCurrentMajor] = useStored('drug_cards_major', 'med', setStorageError);
   const [display, setDisplay] = useStored('drug_cards_realistic', false, setStorageError, imageOptions);
-  const displayLabel = [display.monochrome && '黑白', display.randomRotation && '旋转'].filter(Boolean).join(' · ');
+  const displayLabel = [display.monochrome && '黑白', display.randomRotation && '旋转'].filter(Boolean).join(' ');
   const [enableBreaks, setEnableBreaks] = useStored('enable_breaks', true, setStorageError);
   const [disabledDrugs, setDisabledDrugs] = useStored('drug_cards_disabled', [], setStorageError);
   const [progress, setProgress] = useStored('drug_cards_progress', {}, setStorageError, data => migrate(data, Date.now(), everyCard));
