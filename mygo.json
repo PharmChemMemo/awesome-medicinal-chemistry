@@ -2,7 +2,7 @@
   "name": "PharmChemMemo",
   "displayName": "Awesome Medicinal Chemistry",
   "identifier": "io.github.pharmchemmemo.amc",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "publisher": "PharmChemMemo",
   "icon": "public/apple-touch-icon.png",
   "buildCommand": "npm run build && node scripts/check-card-assets.mjs",
