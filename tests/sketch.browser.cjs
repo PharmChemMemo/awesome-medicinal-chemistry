@@ -159,7 +159,12 @@ module.exports = async function checkSketch(browser, base, errors) {
   assert.equal(await bonds(m).count(), 5);
   await tap('完成考试');
   await m.getByText('考试完成').waitFor();
-  assert.equal(await m.getByRole('img', { name: '你画的结构' }).count(), 2);
+  // The results heading can appear before React mounts the lazy-loaded sketches.
+  const sketches = m.getByRole('img', { name: '你画的结构' });
+  await sketches.nth(1).waitFor({ state: 'visible' });
+  assert.equal(await sketches.count(), 2);
+  assert.equal(await sketches.nth(0).locator('[data-bond]').count(), 6);
+  assert.equal(await sketches.nth(1).locator('[data-bond]').count(), 5);
   await m.close();
   console.log('OK exam sketch isolation, reload and comparison after submission');
 };
